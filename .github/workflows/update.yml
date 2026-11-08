@@ -53,10 +53,11 @@ jobs:
         id: data
         run: |
           site="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
-          curl -fsS "$site/data.json?v=$(date +%s)" -o public/data.json || echo "No data.json on the site yet"
+          # -L: the github.io address redirects to the site's own domain (draft.jostein.net).
+          curl -fsSL "$site/data.json?v=$(date +%s)" -o public/data.json || echo "No data.json on the site yet"
           # And each gameweek's stats file, for the moments of the matches already over.
           mkdir -p public/stats
-          for gw in $(seq 1 38); do curl -fsS "$site/stats/$gw.json?v=$(date +%s)" -o "public/stats/$gw.json" 2>/dev/null || rm -f "public/stats/$gw.json"; done
+          for gw in $(seq 1 38); do curl -fsSL "$site/stats/$gw.json?v=$(date +%s)" -o "public/stats/$gw.json" 2>/dev/null || rm -f "public/stats/$gw.json"; done
           before=$(sha256sum public/data.json 2>/dev/null || true)
           npm run data
           after=$(sha256sum public/data.json)

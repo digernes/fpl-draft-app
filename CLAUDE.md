@@ -25,7 +25,7 @@ properties. Only the browser code is bundled (esbuild).
 
 Locally, `npm run data` starts from whatever `public/data.json` is there, for the pre-match odds it
 froze. The deploy starts from the live site's copy; to match it, download that first:
-`curl -o public/data.json https://digernes.github.io/fpl-draft-app/data.json`.
+`curl -Lo public/data.json https://draft.jostein.net/data.json`.
 
 ## Layout
 
@@ -74,7 +74,7 @@ While a gameweek is being played the page polls the relay (`LIVE_URL` in `state.
 
 ## Deploying
 
-- Pushing to `main` deploys: the "Update data and deploy" workflow checks the code, builds data.json, bundles the page and publishes `public/` to GitHub Pages in a minute or two. Other branches only get the Check workflow.
+- Pushing to `main` deploys: the "Update data and deploy" workflow checks the code, builds data.json, bundles the page and publishes `public/` to GitHub Pages in a minute or two, at https://draft.jostein.net (Pages' custom domain; the github.io address redirects there, so the workflow and the Worker follow redirects when they read the live data.json). Other branches only get the Check workflow.
 - The relay's timer (it fires every minute, for the win chance's records) starts the same workflow every 10 minutes during the usual match slots and hourly otherwise, and between those when FPL's owners differ from the live data.json's (a transfer since the last build). Those runs skip the check and only redeploy when data.json changed.
 - Pre-match odds freeze at the last build before each deadline, so a change to the odds model only reaches matches whose deadline is still to come.
 - The Worker deploys with `main` too, by its own workflow ("Deploy the Worker", `.github/workflows/worker.yml`) when a push changes `worker/` or `src/shared/`, once the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set (without them it skips); by hand, `npx wrangler deploy` from `worker/`. A new Durable Object class needs a new `[[migrations]]` tag in `wrangler.toml` (never edit one that's deployed).
