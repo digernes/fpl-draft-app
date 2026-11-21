@@ -26,7 +26,7 @@ const feed = (): SlimLive => ({
 });
 const ep = { 11: 3, 12: 5.2, 13: 4.5, 15: 6, 18: 2, 20: 4 };
 
-function start(slim = feed(), more: Partial<LiveData> = {}, lineups: Record<number, LiveLineup> = {}) {
+function start(slim = feed(), more: Partial<LiveData> = {}, lineups: Record<number, LiveLineup> = {}, plMatches: Data['plMatches'] = []) {
   const d: Data = squads();
   d.clubs[5] = { name: 'Spurs', short: 'TOT', logo: '', kit: null };
   d.clubs[6] = { name: 'Fulham', short: 'FUL', logo: '', kit: null };
@@ -34,6 +34,7 @@ function start(slim = feed(), more: Partial<LiveData> = {}, lineups: Record<numb
   d.matches.push(match(3, 1, 2, 0, 0, false));
   d.lineups = { 1: { 3: lineup([11, 12], [18]) }, 2: { 3: lineup([13, 15, 20]) } };
   d.live = { gw: 3, ep, ...slim, ...more } as LiveData;
+  d.plMatches = plMatches;
   setData(d);
   setLive({ gw: 3, feed: slim, lineups, points: (pid) => slim.elements[pid]?.[0] ?? 0, bonus: () => 0 });
   return matchLineups(d.matches.at(-1)!);
@@ -74,6 +75,46 @@ describe('a head-to-head’s lineups while its gameweek is played', () => {
     assert.match(pill(face(html, 20)), /^<span class="ptsp xp" data-tip="4\.0 projected points \(not played yet\)">4\.0<\/span>$/);
     assert.doesNotMatch(face(html, 20), /live-dot/);
     assert.match(html, /data-action="due" data-value="ko" aria-pressed="true" >Projected</);
+  });
+
+  it('with Projected, shows where the points of one still to kick off are heading once his club has named its team', () => {
+    state.due = 'xp';
+    // Son as a squad player: 28 expected minutes, for 1.1 points, many of his matches off the bench.
+    const model: Partial<LiveData> = {
+      ep: { ...ep, 20: 1.1 },
+      parts: { 20: [28.4, 0.8, 0.07, 0, 0.11, 0.13, -0.08, 0.05, 0, 0.05, -0.05] },
+      cleanSheet: { MID: 1 },
+    };
+    const spurs = (lines: number[][], subs: number[]): Data['plMatches'] => [
+      {
+        id: 12,
+        gw: 3,
+        home: 5,
+        away: 6,
+        ko: '2026-08-29T16:30:00Z',
+        formations: [
+          { shape: '4-3-3', lines, subs },
+          { shape: '4-3-3', lines: [], subs: [] },
+        ],
+      },
+    ];
+    const son = (plMatches: Data['plMatches']) => pill(face(start(feed(), model, {}, plMatches), 20));
+    // Until then, his expected points.
+    assert.match(son([]), /^<span class="ptsp xp" data-tip="1\.1 projected · 28 avg mins/);
+    // Named to start: a starter's minutes and chance of the hour, as the lineup's projected total has them.
+    const [, xi, head, rows] =
+      son(spurs([[1], [20]], [])).match(
+        /^<span class="ptsp xp" data-tip="(\d\.\d) projected · ([^"]*)" data-tip-rows="([^"]*)">\1<\/span>$/,
+      ) ?? [];
+    assert.ok(Number(xi) > 2.5, xi);
+    assert.equal(head, 'named to start\nFulham (H)');
+    assert.match(rows, /^Playing\t1\.\d/);
+    // On the bench, his chance of coming on; left out, nothing.
+    assert.match(
+      son(spurs([[1]], [20])),
+      /^<span class="ptsp xp" data-tip="0\.8 projected · on the bench[^"]*" data-tip-rows="Coming on\t0\.8">0\.8<\/span>$/,
+    );
+    assert.match(son(spurs([[1]], [])), /^<span class="ptsp xp" data-tip="0\.0 projected · not in the squad[^"]*">0\.0<\/span>$/);
   });
 
   it('with Projected, keeps the points of one whose match is over, and of one waiting on his club’s bench', () => {

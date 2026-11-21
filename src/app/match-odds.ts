@@ -8,7 +8,7 @@ import { playerState, type Scored } from '../shared/live.ts';
 import { betting, oddsFor } from './betting.ts';
 import { avatar, empty, seg } from './components.ts';
 import { esc, pct, priceText } from './format.ts';
-import { isSettling, mgr, player } from './lookups.ts';
+import { isSettling, mgr, namedIn, player } from './lookups.ts';
 import { D, live, LIVE_URL, state } from './state.ts';
 import { statsFor, toComeRows } from './stats-files.ts';
 
@@ -59,6 +59,14 @@ export function projectionFor(pid: number, gw: number | undefined) {
   if (!live || live.gw !== gw) return undefined;
   const now = playerState(live.feed, pid, player(pid)?.club).state;
   return now === 'done' || now === 'blank' ? undefined : playerOutlook(pid, live.feed, playerInfoIn(D), liveExpected(gw));
+}
+
+/** Whether his club has named him to start, on the bench or not at all for the match he has still to play in the gameweek being played, once it has. */
+export function namedFor(pid: number, gw: number) {
+  if (!live || live.gw !== gw) return undefined;
+  const club = player(pid)?.club;
+  const f = live.feed.fixtures.find((x) => !x.done && (x.h === club || x.a === club));
+  return f ? namedIn(gw)(pid, f.id) : undefined;
 }
 
 /** The same as a points pill's options (ptsPill): where he's heading, and what's still to come as its tip's rows. */

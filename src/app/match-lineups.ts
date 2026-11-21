@@ -22,7 +22,7 @@ import {
   versusShort,
   xpAt,
 } from './lookups.ts';
-import { projectedPill, projectionFor, projectionOf } from './match-odds.ts';
+import { namedFor, projectedPill, projectionFor, projectionOf } from './match-odds.ts';
 import { matchStatus } from './matches.ts';
 import { gwUnderlying, pointsFrom, pointsRows, toComeRows } from './stats-files.ts';
 import { bestOfMatch, dueShows, hasLineupFilters, lineupFilters, showsEvents, statBadge, stillToCome, xpTip } from './lineup-filters.ts';
@@ -165,7 +165,25 @@ export function roundPill(pid: number, gw: number, match: PlayerState | null, to
   const pts = gwPoints(pid, gw);
   if (match?.state !== 'due' || pts !== 0)
     return ptsPill(pts, gwBonus(pid, gw), { top, ...projectedPill(pid, gw), from: pointsRows(pointsFrom(pid, gw)) });
-  return xpPill(liveXp(pid), liveParts(pid), opponents(player(pid).club, gw), ' (not played yet)');
+  return namedPill(pid, gw) ?? xpPill(liveXp(pid), liveParts(pid), opponents(player(pid).club, gw), ' (not played yet)');
+}
+
+const NAMED = { xi: 'named to start', bench: 'on the bench', out: 'not in the squad' };
+
+// One still to kick off, once his club has named its team: where his points are heading as
+// the lineup's projected total has them (playerOutlook), so a starter has a starter's minutes
+// and chance of the hour rather than his expected ones, which count his matches off the bench
+// too; a substitute his chance of coming on, and one left out nothing.
+function namedPill(pid: number, gw: number) {
+  const named = namedFor(pid, gw);
+  const projection = named && projectionFor(pid, gw);
+  if (!projection) return undefined;
+  const { projected, toCome } = projection;
+  const head = `${tenths(projected)} projected · ${NAMED[named]}\n${opponents(player(pid).club, gw)}`;
+  const rows = toComeRows(toCome)
+    .map(([label, x]) => `${label}\t${tenths(x)}`)
+    .join('\n');
+  return `<span class="ptsp xp" data-tip="${esc(head)}"${rows ? ` data-tip-rows="${esc(rows)}"` : ''}>${projected.toFixed(1)}</span>`;
 }
 
 // Each side's best XI by expected points, as the odds have it, or again by FPL's when
