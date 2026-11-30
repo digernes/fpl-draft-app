@@ -64,12 +64,12 @@ function relay(answers: Record<string, [number, unknown]>) {
 }
 
 describe('the Account page’s FPL Draft card', () => {
-  it('offers the FPL Draft link bookmark instead while the relay can’t connect accounts, or can’t be reached', () => {
+  it('offers the Draft League companion instead while the relay can’t connect accounts, or can’t be reached', () => {
     fpl.status = { available: false, mock: false };
-    assert.match(text(fplAccountCard()), /Link your FPL Draft team/);
+    assert.match(text(fplAccountCard()), /With the Draft League companion, a browser extension/);
     assert.doesNotMatch(fplAccountCard(), /fpl-connect/);
     fpl.status = null;
-    assert.match(text(fplAccountCard()), /Link your FPL Draft team/);
+    assert.match(text(fplAccountCard()), /With the Draft League companion, a browser extension/);
   });
 
   it('offers to connect, signing in on the Premier League’s own page', () => {
@@ -105,11 +105,11 @@ describe('a player page’s moves', () => {
     assert.match(text(fplPlayerCard(12)), /in your squad/);
   });
 
-  it('points to the Account page until connected, or to linking your team while the relay can’t connect accounts', () => {
+  it('points to the Account page until connected, or to getting the companion while the relay can’t connect accounts', () => {
     connect(null);
     assert.match(fplPlayerCard(16), /href="#\/account">Connect your FPL Draft account/);
     fpl.status = { available: false, mock: false };
-    assert.match(fplPlayerCard(16), /href="#\/account">Link your FPL Draft team/);
+    assert.match(fplPlayerCard(16), /href="#\/account">Get the Draft League companion/);
   });
 });
 

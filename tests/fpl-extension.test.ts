@@ -371,7 +371,7 @@ describe('the site’s side of the companion', () => {
 
   it('knows the companion is there from the mark its script puts on the page, and whether it speaks this page’s protocol', () => {
     assert.equal(hasExtension(), false);
-    assert.match(text(fplAccountCard()), /Add the FPL Draft link bookmark/);
+    assert.match(text(fplAccountCard()), /With the Draft League companion, a browser extension/);
     win.document.documentElement.setAttribute(PRESENT_ATTR, String(PROTOCOL));
     assert.equal(hasExtension(), true);
     assert.equal(extensionOutdated(), false);
@@ -1109,10 +1109,12 @@ describe('the Manage page', () => {
     assert.equal(fpl.watchAvailable, false);
   });
 
-  it('points to FPL Draft for what the bookmark can’t read', () => {
+  it('asks for the companion, even with a team linked before, as nothing’s made without it', () => {
     kept.set('draft.fplLink', '1');
-    assert.match(text(page('trades').body), /can’t read your waiver claims, trades or watchlist/);
-    assert.match(text(page('watchlist').body), /with the Draft League companion extension/);
+    assert.match(
+      text(page('trades').body),
+      /With the Draft League companion, a browser extension, link your FPL Draft team on the Account page/,
+    );
   });
 });
 

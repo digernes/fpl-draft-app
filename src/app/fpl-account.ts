@@ -143,20 +143,17 @@ export function takeFplReturn() {
 const relayEntry = () =>
   fpl.status?.available && fpl.account?.status === 'connected' && mgr(fpl.account.entry) ? fpl.account.entry : null;
 
-/** The draft team this device makes moves for: connected through the relay, else linked with the FPL Draft link bookmark. */
-export const myEntry = () => relayEntry() ?? linkedEntry();
+/** The draft team this device makes moves for: connected through the relay, else linked through the Draft League companion, while it's installed. */
+export const myEntry = () => relayEntry() ?? (linkedEntry() && hasExtension() ? linkedEntry() : null);
 
 /** Whether a move is made through the Draft League companion extension (fpl-extension.ts), rather than by the relay. */
 export const viaExtension = () => !relayEntry() && Boolean(linkedEntry()) && hasExtension();
-
-/** Whether a move is made on FPL Draft's own page with the bookmark (fpl-link.ts), where there's neither the relay nor the companion. */
-export const viaBookmark = () => !relayEntry() && Boolean(linkedEntry()) && !hasExtension();
 
 /** Whether moves can be made from the page now: a team to make them for, and not looking back at another season. */
 export const canMove = () => Boolean(myEntry() && !isArchive());
 
 /**
- * A move as the bookmark and the companion take it (fpl-draft-page.ts): waiver claims that are all
+ * A move as the companion takes it (fpl-draft-page.ts): waiver claims that are all
  * among those FPL Draft has (as the companion read them) are those put in another order, or some
  * taken out; otherwise it's the one just added, which goes after those already made.
  */
@@ -199,11 +196,10 @@ const summary = (a: FplAction) =>
 
 /**
  * A move made as it's saved, for one laid out in full on its card that can be changed back (a
- * lineup, the claims' order): what the panel says is how it went. With the bookmark it still goes
- * through the panel, which hands it to FPL Draft.
+ * lineup, the claims' order): what the panel says is how it went.
  */
 export function makeNow(a: FplAction) {
-  if (actionProblem(a) || viaBookmark()) return propose(a);
+  if (actionProblem(a)) return propose(a);
   fpl.result = null;
   void make(a);
 }

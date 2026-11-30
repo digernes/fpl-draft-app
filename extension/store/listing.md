@@ -61,13 +61,16 @@ Edge installs it from the Chrome Web Store once you allow extensions from other 
 ## Firefox Add-ons (Firefox, also on Android)
 
 1. Sign in at https://addons.mozilla.org/developers/ (free).
-2. **Submit a New Add-on**, choose **On your own** (self-distributed: signed, but not listed), and
-   upload `extension/release/draft-companion-firefox-<version>.zip`. Signing is automatic and
-   usually takes minutes.
+2. **Submit a New Add-on**, choose **On this site** (listed: Firefox on Android installs only from
+   addons.mozilla.org, and listed add-ons update by themselves), and upload
+   `extension/release/draft-companion-firefox-<version>.zip`.
 3. If asked for source code (the scripts are bundled, though not minified), point to the
    repository and say `npm ci && npm run extension -- --release` builds it.
-4. Download the signed `.xpi`, put it in `public/companion/draft-companion.xpi`, and set
-   `COMPANION_STORES.firefox` in `src/app/fpl-extension.ts` to `companion/draft-companion.xpi`, so the Account
-   page offers it: Firefox installs it from the link, after asking.
+4. For the listing, the same name, summary and description as the Chrome Web Store's, the
+   screenshots, category **Sports & Games** (or **Other**), the privacy policy
+   https://draft.jostein.net/privacy.html, and the support site
+   https://github.com/digernes/fpl-draft-app/issues.
+5. Once it's approved, set `COMPANION_STORES.firefox` in `src/app/fpl-extension.ts` to its page
+   on addons.mozilla.org, so the Account page offers it to Firefox.
 
 Each update needs a higher `version` in `extension/manifest.json` before it's built and uploaded again.

@@ -2,14 +2,13 @@
 // (fpl-account.ts has the calls). Tabs: your lineup; the free agents, to claim or sign and to put on
 // your watchlist; your waiver claims in order; your trades, offered to you and by you; and your
 // watchlist. Through the Draft League companion the claims, trades and watchlist are read from FPL
-// Draft itself; with the relay (only its stand-ins, for now) the claims and trades are the relay's;
-// with the FPL Draft link bookmark they can't be read, so those tabs point to FPL Draft.
+// Draft itself; with the relay (only its stand-ins, for now) the claims and trades are the relay's.
 
 import { PL_STATS, type PlStat, type Position } from '../../shared/data.ts';
 import { onAction } from '../actions.ts';
 import { avatar, card, chip, crest, empty, listRow, photo, seg } from '../components.ts';
 import { esc } from '../format.ts';
-import { canMove, fpl, loadTeam, myEntry, onWaivers, viaBookmark, viaExtension, watchShown } from '../fpl-account.ts';
+import { canMove, fpl, loadTeam, myEntry, onWaivers, viaExtension, watchShown } from '../fpl-account.ts';
 import { fplLineupCard } from '../fpl-panel.ts';
 import { mgr, player } from '../lookups.ts';
 import type { PageView } from '../render.ts';
@@ -135,9 +134,6 @@ const nameOf = (pid: number) => esc(player(pid)?.name ?? `player ${pid}`);
 const playerLink = (pid: number) => `<a href="${href.player(pid)}">${nameOf(pid)}</a> ${crest(player(pid).club, 14)}`;
 const xp = (pid: number) => `${(player(pid).ep ?? 0).toFixed(1)} xP`;
 
-// Whether the claims, trades and watchlist can be read here: through the companion or the relay.
-const readable = () => !viaBookmark();
-
 export function pageManage(route: Route): PageView {
   const id = myEntry();
   const tab = route.tab as (typeof MANAGE_TABS)[number];
@@ -147,7 +143,7 @@ export function pageManage(route: Route): PageView {
       header: { title: 'Manage your team', sub: 'Your FPL Draft team, from here' },
       body: card({
         title: 'Link your FPL Draft team first',
-        body: `<div class="fpl-card"><p>On the <a href="${href.account()}">Account page</a>, link your FPL Draft team with the Draft League companion or the FPL Draft link bookmark: then pick your lineup, claim and sign players, put your waiver claims in order and answer trades here.</p></div>`,
+        body: `<div class="fpl-card"><p>With the Draft League companion, a browser extension, link your FPL Draft team on the <a href="${href.account()}">Account page</a>: then pick your lineup, claim and sign players, put your waiver claims in order, answer trades and keep your watchlist here.</p></div>`,
       }),
     };
   // Read from FPL Draft through the companion when the page first needs it.
@@ -179,11 +175,6 @@ export function pageManage(route: Route): PageView {
 
 // Where the claims, trades and watchlist come from, and reading them again.
 function readCard() {
-  if (viaBookmark())
-    return card({
-      title: 'On FPL Draft',
-      body: `<div class="fpl-card"><p class="fpl-small">With the FPL Draft link bookmark this site can’t read your waiver claims, trades or watchlist: see them on <a href="https://draft.premierleague.com/team/transactions" target="_blank" rel="noopener">FPL Draft</a>. With the Draft League companion extension they’re all here.</p></div>`,
-    });
   if (!viaExtension()) return '';
   const when = fpl.readAt ? new Date(fpl.readAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
   const problem = fpl.teamProblem ? `<p class="fpl-error">${esc(fpl.teamProblem)}</p>` : '';
@@ -207,7 +198,6 @@ const saveButtons = (save: string, undo: string, label: string) =>
 /** Your waiver claims in order: moved up or down or taken out, then saved as one move (saving is the confirmation). */
 export function claimsCard() {
   const title = 'Your waiver claims';
-  if (!readable()) return '';
   const p = fpl.pending;
   if (!p) return notRead(title);
   const order = fpl.order ?? p.claims;
@@ -236,7 +226,6 @@ export function claimsCard() {
 
 /** Your open trades: offered to you, to accept or reject; offered by you, to withdraw; and those accepted, waiting on FPL Draft. */
 export function tradesCard(id: number) {
-  if (!readable()) return '';
   const p = fpl.pending;
   if (!p) return notRead('Trades');
   const row = (t: (typeof p.trades)[number]) => {

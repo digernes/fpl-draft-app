@@ -8,9 +8,9 @@ import type { Position } from '../shared/data.ts';
 import { onAction } from './actions.ts';
 import { avatar, card, crest, empty, photo, xpPill } from './components.ts';
 import { esc } from './format.ts';
-import { canMove, describe, fpl, handoffOf, makeNow, myEntry, onWaivers, viaBookmark, viaExtension } from './fpl-account.ts';
-import { companionStore, extension, extensionOutdated, hasExtension } from './fpl-extension.ts';
-import { bookmarkletUrl, handoffUrl, linkedEntry, linking } from './fpl-link.ts';
+import { canMove, describe, fpl, handoffOf, makeNow, myEntry, onWaivers, viaExtension } from './fpl-account.ts';
+import { companionBrowser, companionStore, extension, extensionOutdated, hasExtension } from './fpl-extension.ts';
+import { linkedEntry, linking } from './fpl-link.ts';
 import { clubFixtures, isArchive, lineupFor, mgr, nextParts, nextXp, opponents, player, versusShort } from './lookups.ts';
 import { formationOf, pitch, type PitchPlayer } from './pitch.ts';
 import { renderView } from './render.ts';
@@ -47,19 +47,12 @@ export function fplPanel() {
       );
     return panel(verb, `<p class="fpl-ask">${ask}</p>${rows.join('') || empty('Nobody in your squad plays there')}`);
   }
-  // The bookmark and the companion add a waiver claim after those already made, which only FPL Draft knows.
+  // The companion adds a waiver claim after those already made, which only FPL Draft knows.
   const h = fpl.confirm && handoffOf(fpl.confirm);
   const words =
-    fpl.confirm && h?.kind === 'waiver' && (viaBookmark() || viaExtension())
+    fpl.confirm && h?.kind === 'waiver' && viaExtension()
       ? `Waiver claim: ${nameOf(h.in)} for ${nameOf(h.out)}, after any you’ve already made`
       : fpl.confirm && esc(describe(fpl.confirm));
-  if (fpl.confirm && viaBookmark())
-    return panel(
-      'Confirm your move',
-      `<p class="fpl-summary">${words}</p>
-      <ol class="fpl-steps"><li><b>Open FPL Draft</b> below: the move goes with it, but isn’t made yet.</li><li>There, click your <b>FPL Draft link</b> bookmark. It checks the move against your squad as FPL Draft has it.</li><li>Press <b>OK</b> when it asks: only then is the move made.</li></ol>
-      <div class="fpl-buttons">${h ? `<a class="bet-button primary" href="${esc(handoffUrl(h))}">Open FPL Draft</a>` : ''}<button type="button" class="bet-button" data-action="fpl-close">Cancel</button></div>`,
-    );
   if (fpl.confirm && viaExtension()) {
     // A signing, or accepting a trade, can't be undone: the companion asks about it once more, in a window of its own.
     const signing = fpl.confirm.kind === 'free-agent' || (fpl.confirm.kind === 'trade-respond' && fpl.confirm.answer === 'accept');
@@ -90,11 +83,11 @@ export function fplPanel() {
 /**
  * The Account page's card: where the relay can connect an account (only its stand-ins, for now),
  * connecting and the account once connected; everywhere else, linking your team with the companion
- * extension where it's installed, or the bookmark.
+ * extension where it's installed, or how to get it.
  */
 export function fplAccountCard() {
   const s = fpl.status;
-  if (!s?.available) return hasExtension() ? fplExtensionCard() : fplLinkCard();
+  if (!s?.available) return hasExtension() ? fplExtensionCard() : companionCard();
   const note = fpl.note ? `<p class="${fpl.note.ok ? 'fpl-ok' : 'fpl-error'}" role="status">${esc(fpl.note.text)}</p>` : '';
   const title = 'FPL Draft account';
   const a = fpl.account;
@@ -154,52 +147,34 @@ export function fplExtensionCard() {
   });
 }
 
-// The bookmark to drag to the bookmarks bar, and to copy on a phone.
-const bookmarkButtons = () =>
-  `<div class="fpl-buttons"><a class="bet-button primary fpl-bookmark" href="${esc(bookmarkletUrl())}" draggable="true" data-tip="Drag this green button onto your bookmarks bar, then open draft.premierleague.com, sign in, and click the bookmark there">FPL Draft link</a><button type="button" class="bet-button" data-action="fpl-link-copy">${linking.copied ? 'Copied' : 'Copy the bookmark'}</button></div>`;
-
 /**
- * Linking your FPL Draft team with the bookmark (fpl-link.ts): the bookmark to drag to the
- * bookmarks bar or copy, how to add it on a phone, and once linked, the team.
+ * Getting the Draft League companion, for the Account page until it's installed: from the store this
+ * browser installs from, once it's published there; or, where extensions don't run, that moves are
+ * made from a computer.
  */
-export function fplLinkCard() {
-  return `${companionCard()}${bookmarkCard()}`;
-}
-
-/** Getting the Draft League companion, from the store this browser installs from, once it's published there. */
 export function companionCard() {
   const store = companionStore();
-  if (!store) return '';
-  return card({
-    title: 'Get the Draft League companion',
-    sub: 'For your browser on a computer',
-    body: `<div class="fpl-card"><p>Install the companion once, and manage your FPL Draft team here: your lineup, free agents, waiver claims, trades and watchlist, made on FPL Draft where you’re signed in. No bookmark to tap.</p>
-      <div class="fpl-buttons"><a class="bet-button primary" href="${esc(store.url)}" target="_blank" rel="noopener">Get it from ${esc(store.name)}</a></div>
-      <p class="fpl-small">It runs only here and on FPL Draft, and collects nothing: <a href="privacy.html" target="_blank" rel="noopener">privacy</a>. Then come back to this page and link your team.</p></div>`,
-  });
-}
-
-// Linking your team with the bookmark, and once linked, the team.
-function bookmarkCard() {
-  const note = linkNote();
-  const id = linkedEntry();
-  if (id) {
+  const what =
+    '<p>With the Draft League companion, a browser extension, you manage your FPL Draft team here: your lineup, free agents, waiver claims, trades and watchlist, made on FPL Draft where you’re signed in.</p>';
+  const privacy =
+    '<p class="fpl-small">It runs only here and on FPL Draft, never sees your FPL sign-in, and collects nothing: <a href="privacy.html" target="_blank" rel="noopener">privacy</a>.</p>';
+  const title = 'Manage your FPL Draft team';
+  if (!companionBrowser())
     return card({
-      title: 'FPL Draft team',
-      sub: 'Linked on this device',
-      body: `<div class="fpl-card">${note}${teamRow(id)}
-        <p class="fpl-small">Linked with the FPL Draft link bookmark: this site knows which team is yours, and nothing that signs you in to FPL Draft. Make moves on the <a href="${href.manage()}">Manage page</a> or a player’s page: you confirm them here, then once more on FPL Draft with the bookmark.</p>
-        <p class="fpl-small">Added the bookmark before it made moves? Replace it with this one: the old one only links.</p>
-        ${bookmarkButtons()}
-        <button type="button" class="bet-button" data-action="fpl-unlink">Unlink</button></div>`,
+      title,
+      body: `<div class="fpl-card">${what}<p class="fpl-small">It runs in Chrome, Edge, Brave, Arc, Opera and Firefox on a computer, and Firefox on Android; this browser takes no extensions, so make your moves from one of those.</p></div>`,
     });
-  }
+  if (!store)
+    return card({
+      title,
+      body: `<div class="fpl-card">${what}<p class="fpl-small">It’s on its way to the Chrome Web Store.</p>${privacy}</div>`,
+    });
   return card({
-    title: 'Link your FPL Draft team',
-    body: `<div class="fpl-card">${note}<p>Add the FPL Draft link bookmark, then tap it on FPL Draft while you’re signed in there. It tells this site which team is yours, and nothing else: your FPL sign-in never leaves FPL Draft.</p>
-      ${bookmarkButtons()}
-      <p class="fpl-small"><b>On a computer:</b> drag <i>FPL Draft link</i> to your bookmarks bar. Then on <a href="https://draft.premierleague.com" target="_blank" rel="noopener">FPL Draft</a>, signed in, click it.</p>
-      <p class="fpl-small"><b>On a phone:</b> copy the bookmark, bookmark any page, then edit that bookmark: call it <i>FPL Draft link</i> and paste what you copied as its address. Then on FPL Draft, signed in: on an iPhone open your bookmarks and tap it; on Android type <i>FPL Draft link</i> in the address bar and tap the bookmark.</p></div>`,
+    title,
+    sub: 'Get the Draft League companion',
+    body: `<div class="fpl-card">${what}
+      <div class="fpl-buttons"><a class="bet-button primary" href="${esc(store.url)}" target="_blank" rel="noopener">Get it from ${esc(store.name)}</a></div>
+      ${privacy}<p class="fpl-small">Then come back to this page, signed in to FPL Draft in this browser, and link your team.</p></div>`,
   });
 }
 
@@ -210,7 +185,7 @@ export function fplPlayerCard(pid: number) {
   if (!entry || !canMove())
     return card({
       title: 'Your move',
-      body: `<div class="fpl-card"><p><a href="#/account">${fpl.status?.available ? 'Connect your FPL Draft account' : 'Link your FPL Draft team'}</a> to make moves from here.</p></div>`,
+      body: `<div class="fpl-card"><p><a href="#/account">${fpl.status?.available ? 'Connect your FPL Draft account' : hasExtension() ? 'Link your FPL Draft team' : 'Get the Draft League companion'}</a> to make moves from here.</p></div>`,
     });
   const p = player(pid);
   const button = (kind: string, label: string) =>

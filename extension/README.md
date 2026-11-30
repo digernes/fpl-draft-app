@@ -23,7 +23,7 @@ as FPL Draft's My team screen reads it, and its waiver claims, watchlist and ope
 Draft's transactions) and `move` (a free agent, a waiver
 claim after those already made, the claims put in another order or some taken out, a trade offer,
 accepting or rejecting an offer to you or withdrawing yours, the watchlist, or the lineup). For a
-move it runs `planMove` (`src/shared/fpl-draft-page.ts`, which the bookmark runs too) on FPL Draft's
+move it runs `planMove` (`src/shared/fpl-draft-page.ts`) on FPL Draft's
 page: it checks the move against your squad, claims, trades and the league as FPL Draft has them
 and plans the request FPL Draft's own screens send, which `sendMove` sends, only to the paths and
 methods a move may be (`isMoveRequest`). You've confirmed the move on the site; a free-agent signing
@@ -63,11 +63,11 @@ privacy policy the stores ask for is the site's `privacy.html`.
 
 - **Chrome Web Store:** unlisted, $5 once for the developer account, a few days' review for each
   version.
-- **Firefox Add-ons:** self-distributed (signed but not listed), free, signed in minutes; the signed
-  file goes beside the site.
+- **Firefox Add-ons:** listed (Firefox on Android installs only from there, and it brings updates),
+  free.
 - **Safari** isn't worth it for a league: it needs an app built with Xcode, the Apple Developer
-  Program ($99 a year) and App Store review. Phones' Chrome and Safari take no extensions, so phones
-  keep the bookmark (Firefox on Android takes the Firefox one).
+  Program ($99 a year) and App Store review. Phones' Chrome and Safari take no extensions, so moves
+  are made from a computer there (Firefox on Android takes the Firefox one).
 
 Once published, `COMPANION_STORES` in `src/app/fpl-extension.ts` takes each store's address, and the
 Account page offers the right one to each browser on a computer. A new version needs a higher

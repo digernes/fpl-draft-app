@@ -1,7 +1,7 @@
 // The page's side of the Draft League companion, the browser extension in extension/: whether it's
 // installed (its script marks the page before this loads), asking it things with window messages
-// (src/shared/fpl-extension.ts), and linking your team through it, which keeps the team as the
-// FPL Draft link bookmark does (fpl-link.ts), so everything that knows your team works the same.
+// (src/shared/fpl-extension.ts), and linking your team through it, which keeps the team on this
+// device (fpl-link.ts).
 
 import type { FplResult } from '../shared/fpl-actions.ts';
 import {
@@ -24,7 +24,8 @@ const WAIT_MS = 30_000; // opening FPL Draft in a background tab and asking it c
 export const MOVE_WAIT_MS = 6 * 60_000;
 
 /** The protocol the installed companion speaks, or 0 when it isn't installed (or isn't on this site). */
-export const extensionProtocol = () => Number(document.documentElement.getAttribute(PRESENT_ATTR)) || 0;
+// (Pages drawn without a document, as in tests, have no companion either.)
+export const extensionProtocol = () => Number(globalThis.document?.documentElement?.getAttribute(PRESENT_ATTR)) || 0;
 
 export const hasExtension = () => extensionProtocol() > 0;
 
@@ -35,18 +36,26 @@ export const extension = { busy: false };
 
 /**
  * Where to get the companion, once it's published (extension/store/listing.md): its Chrome Web
- * Store page, for Chrome, Edge, Brave, Arc and Opera, and its signed file for Firefox, beside the
- * site. Empty until then, and the Account page offers only the bookmark.
+ * Store page, for Chrome, Edge, Brave, Arc and Opera, and its Firefox Add-ons page, for Firefox.
+ * Empty until then, and the Account page says it's on its way.
  */
 export const COMPANION_STORES = { chrome: '', firefox: '' };
 
-/** Which of the stores this browser installs from: Firefox's for Firefox, the Chrome Web Store's for the rest, on a computer (phones' Chrome and Safari take no extensions). */
-export function companionStore(): { url: string; name: string } | null {
+/** Which build of the companion this browser takes: Firefox's, or the Chrome Web Store's (Chrome, Edge, Brave, Arc, Opera) on a computer; none for phones' Chrome and Safari, which take no extensions. */
+export function companionBrowser(): 'chrome' | 'firefox' | null {
   const ua = navigator.userAgent;
-  if (/Android|iPhone|iPad|Mobile/.test(ua) && !/Firefox/.test(ua)) return null;
-  if (/Firefox\//.test(ua)) return COMPANION_STORES.firefox ? { url: COMPANION_STORES.firefox, name: 'Firefox' } : null;
+  if (/Firefox\//.test(ua)) return 'firefox';
+  if (/Android|iPhone|iPad|Mobile/.test(ua)) return null;
   if (/Safari\//.test(ua) && !/Chrome\//.test(ua)) return null;
-  return COMPANION_STORES.chrome ? { url: COMPANION_STORES.chrome, name: 'the Chrome Web Store' } : null;
+  return 'chrome';
+}
+
+/** Where this browser gets the companion, once it's published there. */
+export function companionStore(): { url: string; name: string } | null {
+  const browser = companionBrowser();
+  if (browser === 'firefox') return COMPANION_STORES.firefox ? { url: COMPANION_STORES.firefox, name: 'Firefox Add-ons' } : null;
+  if (browser === 'chrome') return COMPANION_STORES.chrome ? { url: COMPANION_STORES.chrome, name: 'the Chrome Web Store' } : null;
+  return null;
 }
 
 let asked = 0;

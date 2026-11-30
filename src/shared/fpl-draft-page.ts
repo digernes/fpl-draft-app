@@ -1,7 +1,6 @@
-// A move as this site hands it to FPL Draft's own page, and what's run there to make it: the FPL
-// Draft link bookmark (src/app/fpl-link.ts) and the Draft League companion (extension/) both run
-// planMove and sendMove on FPL Draft's page, signed in there, where the page adds your sign-in to
-// its own /api/ calls, so neither ever touches it.
+// A move as this site hands it to FPL Draft's own page, and what's run there to make it: the Draft
+// League companion (extension/) runs planMove and sendMove on FPL Draft's page, signed in there,
+// where the page adds your sign-in to its own /api/ calls, so it never touches it.
 //
 // planMove doesn't take this site's word for anything: anyone can make such a move. It reads your
 // squad, claims, trades and the players' names from FPL Draft itself, checks the move against them
