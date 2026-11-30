@@ -10,6 +10,9 @@
 //   /in-play/<season>/<gw>   each head-to-head's live win chance, recorded every minute while
 //                            the gameweek's matches are on (in-play.ts)
 //   /bets/…                  fake-money betting: accounts, bets and the leaderboard (bets.ts)
+//   /fpl/…                   a manager's FPL Draft account, connected through the Premier
+//                            League's sign-in, and their moves (fpl.ts): off until the Premier
+//                            League registers this app; /fpl-mock/… its stand-ins, in development
 //
 // Its timer fires every minute: it records the win chance when a match is on (in-play.ts)
 // and starts the data build on its own cadence and after transfers (timer.ts). Deploy with
@@ -23,6 +26,8 @@ import { momentsOf } from '../src/shared/match-stats.ts';
 import { slimTransfers } from '../src/shared/transfers.ts';
 import { betsRoute, type BetsEnv } from './bets.ts';
 import { fplGet, LIVE_SECONDS, recentFixtures, slimFeed, Upstream } from './feed.ts';
+import { fplRoute, type FplEnv } from './fpl.ts';
+import { mockRoute, type MockEnv } from './fpl-mock.ts';
 import { parseInPlayPath, recordMinute, type InPlayEnv } from './in-play.ts';
 import { pollRoute, type PollEnv } from './poll.ts';
 import { buildDue, buildFiring, ownersMoved, startBuild, type TimerEnv } from './timer.ts';
@@ -40,8 +45,9 @@ const HEADERS = {
 export { Poll } from './poll.ts';
 export { InPlay } from './in-play.ts';
 export { Book } from './bets.ts';
+export { FplAccounts } from './fpl.ts';
 
-interface Env extends TimerEnv, PollEnv, InPlayEnv, BetsEnv {
+interface Env extends TimerEnv, PollEnv, InPlayEnv, BetsEnv, FplEnv, MockEnv {
   /** The one league /transfers answers for (wrangler.toml). */
   LEAGUE_ID?: string;
 }
@@ -68,6 +74,9 @@ export default {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/poll/')) return pollRoute(request, env, url.pathname, HEADERS);
     if (url.pathname.startsWith('/bets/')) return betsRoute(request, env, url.pathname, HEADERS);
+    if (url.pathname.startsWith('/fpl/')) return fplRoute(request, env, url, HEADERS);
+    if (url.pathname.startsWith('/fpl-mock/'))
+      return (await mockRoute(request, env)) ?? new Response('Not found', { status: 404, headers: HEADERS });
     const gw = url.pathname.match(/^\/live\/([1-9]|[12]\d|3[0-8])$/)?.[1];
     const inPlay = parseInPlayPath(url.pathname);
     const route = gw ? 'live' : url.pathname === '/transfers' ? 'transfers' : inPlay && env.IN_PLAY ? 'in-play' : null;

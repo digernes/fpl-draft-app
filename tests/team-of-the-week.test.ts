@@ -5,13 +5,14 @@ import { beforeEach, describe, it } from 'node:test';
 
 import { setData, setLive, state } from '../src/app/state.ts';
 import { teamOfTheWeek, teamOfTheWeekCard } from '../src/app/team-of-the-week.ts';
+import { viewOverview } from '../src/app/views/overview.ts';
 import type { Data, Position } from '../src/shared/data.ts';
 import { lineup, player, season } from './fixtures/league.ts';
 
 const POS: Position[] = ['GKP', 'GKP', 'DEF', 'DEF', 'DEF', 'DEF', 'DEF', 'MID', 'MID', 'MID', 'MID', 'MID', 'FWD', 'FWD', 'FWD'];
 
 // GW 1 with full squads for Ann (100-114) and Bob (200-214): everyone on 2 points, but Ann's
-// first keeper on 8, a defender on her bench on 15 and a forward of Bob's on 20.
+// first keeper on 8, a defender on her bench on 15 and a forward in Bob's XI on 20.
 function data(points = (pid: number) => ({ 100: 8, 106: 15, 212: 20 })[pid] ?? 2): Data {
   const d = season();
   d.lineups = {};
@@ -38,16 +39,16 @@ beforeEach(() => {
 });
 
 describe('the league’s team of the week', () => {
-  it('is the best legal XI from every squad, its bench too, by the gameweek’s points', () => {
+  it('is the best legal XI from every XI, not the benches, by the gameweek’s points', () => {
     const team = teamOfTheWeek(1)!;
     assert.equal(team.ids.length, 11);
-    assert.equal(team.pts, 8 + 15 + 20 + 8 * 2);
-    assert.ok([100, 106, 212].every((pid) => team.ids.includes(pid)));
+    assert.equal(team.pts, 8 + 20 + 9 * 2);
+    assert.ok([100, 212].every((pid) => team.ids.includes(pid)));
+    assert.ok(!team.ids.includes(106)); // his 15 on the bench
     const count = (pos: Position) => team.ids.filter((pid) => POS[pid % 100] === pos).length;
     assert.equal(count('GKP'), 1);
     assert.ok(count('DEF') >= 3 && count('MID') >= 2 && count('FWD') >= 1);
-    assert.deepEqual(team.pool.get(106), { owner: 1, benched: true });
-    assert.deepEqual(team.pool.get(212), { owner: 2, benched: false });
+    assert.equal(team.pool.get(212), 2);
   });
 
   it('has nobody before anyone has scored', () => {
@@ -55,14 +56,23 @@ describe('the league’s team of the week', () => {
     assert.equal(teamOfTheWeek(1), undefined);
   });
 
-  it('puts them on a pitch, each name in its manager’s colours, outlined from a bench, the week’s best picked out', () => {
+  it('puts them on a pitch, each name in its manager’s colours, the week’s best picked out', () => {
     state.totwGw = 1;
     const html = teamOfTheWeekCard();
     assert.match(html, /<h2 class="card-title">Team of the week<\/h2>/);
-    assert.match(html, /<div class="totw-sub">59 points · \d-\d-\d · 1 left on a bench<\/div>/);
+    assert.match(html, /<div class="totw-sub">46 points · \d-\d-\d<\/div>/);
     assert.match(html, /<span class="ptsp top"[^>]*>20<\/span>/);
-    assert.match(html, /class="pp-name owned m\d benched"[^>]*data-tip="P106: on Ann’s bench"/);
+    assert.match(html, /class="pp-name owned m\d"[^>]*data-tip="P100: in Ann’s XI"/);
     assert.match(html, /class="pp-name owned m\d"[^>]*data-tip="P212: in Bob’s XI"/);
+  });
+
+  it('heads the league Overview’s side column', () => {
+    state.totwGw = 1;
+    const right = viewOverview().split('<div class="col">')[2];
+    assert.match(
+      right,
+      /^\s*<section class="card lineup-card totw"><header class="card-header"><div class="card-heading"><h2 class="card-title">Team of the week<\/h2>/,
+    );
   });
 
   it('steps between the gameweeks played, from the latest that has one', () => {

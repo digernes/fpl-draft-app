@@ -1,12 +1,14 @@
 // The Account page: signing up and in with a name and a PIN, which works the same on every
 // device, and once signed in, the team you follow (kept on the account, so every device follows
-// it) and your betting. The account and its calls to the relay are betting.ts's.
+// it) and your betting; beside either, connecting your FPL Draft account (fpl-panel.ts). The
+// account and its calls to the relay are betting.ts's.
 
 import { ALLOWANCE } from '../../shared/bets.ts';
 import { coins } from '../bet-slip.ts';
 import { account, betting } from '../betting.ts';
 import { avatar, card, empty, seg } from '../components.ts';
 import { esc } from '../format.ts';
+import { fplAccountCard } from '../fpl-panel.ts';
 import { personSvg } from '../icons.ts';
 import { first, mgr } from '../lookups.ts';
 import type { PageView } from '../render.ts';
@@ -27,10 +29,10 @@ export function pageAccount(): PageView {
     body: !LIVE_URL
       ? card({ title: 'Account', body: empty('Accounts need the live relay, which this visit is without.') })
       : !betting.token
-        ? `<div class="cols"><div class="col">${formCard()}</div><div class="col">${whyCard()}</div></div>`
+        ? `<div class="cols"><div class="col">${formCard()}</div><div class="col">${fplAccountCard()}${whyCard()}</div></div>`
         : !me
           ? card({ title: 'Account', body: empty('Loading…') })
-          : `<div class="cols"><div class="col">${teamCard()}</div><div class="col">${bettingCard()}${signOutCard()}</div></div>`,
+          : `<div class="cols"><div class="col">${teamCard()}</div><div class="col">${fplAccountCard()}${bettingCard()}${signOutCard()}</div></div>`,
   };
 }
 

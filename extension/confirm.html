@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <title>Make this move?</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fff;
+        --text: #1a1a1a;
+        --muted: #6b6b6b;
+        --line: #e4e4e4;
+        --accent: #00985f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1d1d1d;
+          --text: #f2f2f2;
+          --muted: #a0a0a0;
+          --line: #333;
+          --accent: #12b76a;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 20px;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.45 system-ui,
+          sans-serif;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 18px;
+      }
+      #team {
+        margin: 0 0 16px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      #words {
+        margin: 0 0 20px;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        font-weight: 600;
+      }
+      .buttons {
+        display: flex;
+        gap: 8px;
+      }
+      button {
+        flex: 1;
+        padding: 10px 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button#yes {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: #fff;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .small {
+        margin: 16px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Make this move?</h1>
+    <p id="team"></p>
+    <p id="words">Checking it against FPL Draft…</p>
+    <div class="buttons">
+      <button type="button" id="yes" hidden>Make it</button>
+      <button type="button" id="no">Cancel</button>
+    </div>
+    <p class="small">Draft League companion. Checked against your squad as FPL Draft has it, and sent as FPL Draft’s own page sends it.</p>
+    <script src="confirm.js"></script>
+  </body>
+</html>

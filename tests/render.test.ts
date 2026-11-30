@@ -3,7 +3,7 @@ import './fixtures/browser.ts';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
-import { navItems, pageHtml, seasonChip, statusChips } from '../src/app/render.ts';
+import { meMenu, navItems, pageHtml, seasonChip, statusChips } from '../src/app/render.ts';
 import { setData, state } from '../src/app/state.ts';
 import type { Data } from '../src/shared/data.ts';
 import { league, match } from './fixtures/league.ts';
@@ -66,8 +66,29 @@ describe('the bars’ links', () => {
     assert.deepEqual(lit({ page: 'team', tab: 'overview', id: 2 }), ['My team']);
   });
 
-  it('leaves Home out of the top bar', () => {
-    assert.ok(navItems({ page: 'home', tab: '' }).every((i) => i.top !== (i.label === 'Home')));
+  it('keeps the top bar to the leagues, the Transfer center and the teams, the rest in its account menu', () => {
+    const top = () =>
+      navItems({ page: 'home', tab: '' })
+        .filter((i) => i.top)
+        .map((i) => i.label);
+    state.myTeam = null;
+    assert.deepEqual(top(), ['Draft league', 'Premier League', 'Transfers', 'Teams']);
+    state.myTeam = 2;
+    assert.deepEqual(top(), ['Draft league', 'Premier League', 'Transfers']);
+  });
+
+  it('has your team, the bets and the account in the account menu, lit where you are', () => {
+    state.myTeam = 2;
+    state.route = { page: 'bets', tab: 'bet' };
+    const menu = meMenu('Jo');
+    assert.match(menu, /href="#\/team\/2">.*My team/s);
+    assert.match(menu, /href="#\/bets" aria-current="page">/);
+    assert.match(menu, /href="#\/account">.*Account.*<span class="me-sub">Jo<\/span>/s);
+    assert.doesNotMatch(menu, /#\/manage/); // not until a team's linked
+    assert.match(meMenu(), />Sign in</);
+    state.myTeam = null;
+    assert.doesNotMatch(meMenu(), /Teams|My team/); // all the teams are in the top bar then
+    state.route = { page: 'home', tab: '' };
   });
 });
 

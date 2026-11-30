@@ -1,8 +1,8 @@
 // The draft league's Team of the week, as fotmob.com's in its league overview's side column:
-// the best XI a gameweek's draft squads could have made between them, by the points their
-// players scored, in a legal formation, with arrows to the rounds before. Each name is a pill
-// in the colours of the manager who had him, only outlined where he sat on that manager's
-// bench, and a tap on it opens that manager's head-to-head.
+// the best XI from the players the managers fielded that gameweek (an automatic substitute
+// who came on among them, not those left on a bench), by the points they scored, in a legal
+// formation, with arrows to the rounds before. Each name is a pill in the colours of the
+// manager who fielded him, and a tap on it opens that manager's head-to-head.
 
 import { bestXi } from '../shared/best-xi.ts';
 import { onAction } from './actions.ts';
@@ -20,21 +20,17 @@ onAction('totw-gw', (value) => {
   renderView();
 });
 
-/** Every player in a squad that gameweek: whose he was, and whether on the bench. */
-function squadsIn(gw: number) {
-  const pool = new Map<number, { owner: number; benched: boolean }>();
-  for (const m of D.managers) {
-    const l = lineupFor(m.id, gw);
-    for (const pid of l?.xi ?? []) pool.set(pid, { owner: m.id, benched: false });
-    for (const pid of l?.bench ?? []) pool.set(pid, { owner: m.id, benched: true });
-  }
+/** Every player in an XI that gameweek, and whose. */
+function fieldedIn(gw: number) {
+  const pool = new Map<number, number>();
+  for (const m of D.managers) for (const pid of lineupFor(m.id, gw)?.xi ?? []) pool.set(pid, m.id);
   return pool;
 }
 
-/** The gameweek's best XI from the league's squads, with its points; none before anyone has scored. */
+/** The gameweek's best XI from the league's XIs, with its points; none before anyone has scored. */
 export function teamOfTheWeek(gw: number) {
   if (!D.meta.xiLimits) return undefined; // an archive from before the game's formation rules were kept
-  const pool = squadsIn(gw);
+  const pool = fieldedIn(gw);
   // Level on points, the more goals, then the more assists go first (the picker keeps the order
   // it's given between level players): not the BPS between them as elsewhere, which would load
   // the gameweek's stats file for the Overview's sake.
@@ -68,17 +64,17 @@ export function teamOfTheWeekCard() {
   const star = Math.max(...team.ids.map((pid) => gwPoints(pid, gw)));
   const onPitch = (pid: number): PitchPlayer => {
     const pts = gwPoints(pid, gw);
-    const { owner, benched } = team.pool.get(pid)!;
-    return { pid, badge: ptsPill(pts, gwBonus(pid, gw), { top: pts === star }), events: gwEvents(pid, gw), owner, benched, gw };
+    return {
+      pid,
+      badge: ptsPill(pts, gwBonus(pid, gw), { top: pts === star }),
+      events: gwEvents(pid, gw),
+      owner: team.pool.get(pid),
+      benched: false,
+      gw,
+    };
   };
-  const benched = team.ids.filter((pid) => team.pool.get(pid)!.benched).length;
   const soFar = live?.gw === gw && D.matches.some((m) => m.gw === gw && !m.finished);
-  const sub = [
-    `${plural(team.pts, 'point')}${soFar ? ' so far' : ''} · ${formationOf(team.ids)}`,
-    benched ? `${benched} left on a bench` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const sub = `${plural(team.pts, 'point')}${soFar ? ' so far' : ''} · ${formationOf(team.ids)}`;
   return card({
     title: 'Team of the week',
     action: nav,

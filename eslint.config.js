@@ -4,7 +4,18 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['node_modules/', '_site/', '.cache/', '**/.wrangler/', 'public/assets/app.js', 'public/sw.js'] },
+  {
+    ignores: [
+      'node_modules/',
+      'extension/dist/',
+      'extension/release/',
+      '_site/',
+      '.cache/',
+      '**/.wrangler/',
+      'public/assets/app.js',
+      'public/sw.js',
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.recommended,
   {
@@ -15,6 +26,7 @@ export default tseslint.config(
     },
   },
   { files: ['src/app/**'], languageOptions: { globals: globals.browser } },
+  { files: ['extension/src/**'], languageOptions: { globals: { ...globals.browser, ...globals.webextensions } } },
   { files: ['src/sw.ts', 'worker/**'], languageOptions: { globals: globals.serviceworker } },
   { files: ['scripts/**', 'src/build/**', 'src/model/**', 'tests/**', '*.js'], languageOptions: { globals: globals.node } },
   prettier,

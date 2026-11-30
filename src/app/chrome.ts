@@ -8,6 +8,7 @@ import { applyLatestLive, applyLatestTransfers, loadData, pollTransfers, schedul
 import { seasonSlug } from './lookups.ts';
 import { navigate, pageKey, placeTabIndicator, renderAll, renderView, syncSettings } from './render.ts';
 import { href, legacyRedirect, parseRoute } from './router.ts';
+import { bindDragLists } from './drag-list.ts';
 import { bindScroll, changeEntry } from './scroll.ts';
 import { bindSearch } from './search.ts';
 import { seasons, state, store } from './state.ts';
@@ -111,6 +112,7 @@ export function bindChrome() {
   bindSettings();
   bindSearch();
   bindTooltips();
+  bindDragLists();
 }
 
 function bindDocument() {
@@ -155,20 +157,37 @@ function bindWindow() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => state.theme === 'system' && applyTheme());
 }
 
-// The cog's menu, and the search's results, close on a click anywhere else.
+// The cog's menu and the account button's (your team, Manage, the bets and the account), one open
+// at a time; they, and the search's results, close on a click anywhere else, or on one of the
+// account menu's links.
+const MENUS: [button: string, menu: string, around: string][] = [
+  ['settings-btn', 'settings-menu', '.settings'],
+  ['account-btn', 'me-menu', '.me'],
+];
+
 function bindSettings() {
-  const button = document.getElementById('settings-btn')!;
-  const menu = document.getElementById('settings-menu')!;
-  button.addEventListener('click', () => {
-    menu.hidden = !menu.hidden;
-    button.setAttribute('aria-expanded', String(!menu.hidden));
-  });
+  for (const [buttonId, menuId] of MENUS) {
+    const button = document.getElementById(buttonId)!;
+    const menu = document.getElementById(menuId)!;
+    button.addEventListener('click', () => {
+      const open = menu.hidden;
+      closeMenu();
+      menu.hidden = !open;
+      button.setAttribute('aria-expanded', String(open));
+    });
+  }
   document.addEventListener('click', (event) => {
     const target = event.target as Element;
-    if (!target.closest('.settings')) closeMenu();
+    for (const [buttonId, menuId, around] of MENUS)
+      if (!target.closest(around) || target.closest(`#${menuId} a`)) closeOne(buttonId, menuId);
     if (!target.closest('.search')) document.getElementById('search-results')!.hidden = true;
   });
   document.addEventListener('keydown', (event) => event.key === 'Escape' && closeMenu());
+}
+
+function closeOne(buttonId: string, menuId: string) {
+  document.getElementById(menuId)!.hidden = true;
+  document.getElementById(buttonId)!.setAttribute('aria-expanded', 'false');
 }
 
 // A photo that fails tries the other address, then gets out of the way of the kit.
@@ -185,6 +204,5 @@ function onPhotoError(event: Event) {
 }
 
 function closeMenu() {
-  document.getElementById('settings-menu')!.hidden = true;
-  document.getElementById('settings-btn')!.setAttribute('aria-expanded', 'false');
+  for (const [buttonId, menuId] of MENUS) closeOne(buttonId, menuId);
 }

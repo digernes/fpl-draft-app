@@ -2,16 +2,19 @@
 // document title, and which of the top bar's and the bottom bar's links is lit.
 
 import { betSlip } from './bet-slip.ts';
+import { canMove } from './fpl-account.ts';
+import { fplPanel } from './fpl-panel.ts';
 import { account, betting } from './betting.ts';
 import { alignHeads, avatar, markLoadingPhotos } from './components.ts';
 import { countdown, esc, fmtShortDay, fmtStamp, fmtTime } from './format.ts';
-import { caretSvg, coinsSvg, leagueSvg, personSvg, matchesSvg, premierLeagueSvg, shirtSvg, swapSvg } from './icons.ts';
+import { caretSvg, coinsSvg, leagueSvg, manageSvg, personSvg, matchesSvg, premierLeagueSvg, shirtSvg, swapSvg } from './icons.ts';
 import { isLive, isSettling, mgr, seasonLabel, seasonSlug } from './lookups.ts';
 import { pageHeader, type Header } from './page-header.ts';
 import { pageAccount } from './pages/account.ts';
 import { pageBets } from './pages/bets.ts';
 import { pageHome } from './pages/home.ts';
 import { pageLeague } from './pages/league.ts';
+import { pageManage } from './pages/manage.ts';
 import { pageMatch } from './pages/match.ts';
 import { pagePlMatch } from './pages/pl-match.ts';
 import { pagePlayer } from './pages/player.ts';
@@ -45,6 +48,7 @@ const PAGES: Record<Page, (route: Route) => PageView> = {
   player: pagePlayer,
   bets: pageBets,
   account: pageAccount,
+  manage: pageManage,
 };
 
 // Between rounds the waiver run comes first, then the deadline; during a live
@@ -101,7 +105,7 @@ export function pageHtml(page: PageView) {
   const view = page.aside
     ? `<div class="view" id="view"><div class="cols ${page.aside.cls}"><div class="col">${header}${page.body}</div><div class="col">${page.aside.html}</div></div></div>`
     : `${header}<div class="view" id="view">${page.body}</div>`;
-  return view + betSlip();
+  return view + betSlip() + fplPanel();
 }
 
 // A field being typed in keeps its place as the page redraws around it (a live score coming
@@ -201,8 +205,9 @@ export function placeTabIndicator(from: { left: string; width: string } | null =
   }
 }
 
-// The top bar's links (from 769px) and the bottom bar's (on phones): the leagues, the
-// Transfer center, and the team the visitor follows, or all the teams.
+// The top bar's links (from 769px) and the bottom bar's (on phones): the leagues and the
+// Transfer center; on phones also the bets and the team the visitor follows, or all the teams,
+// which the top bar has in its account menu (meMenu) with Manage and the account.
 // `face`: the followed team's link has its avatar in the top bar too.
 export interface NavItem {
   label: string;
@@ -222,9 +227,9 @@ export function navItems({ page, id }: Route): NavItem[] {
     { label: 'Draft league', to: href.league(), icon: leagueSvg, on: on('league', 'match'), top: true },
     { label: 'Premier League', to: href.pl(), icon: premierLeagueSvg, on: on('pl', 'pl-match'), top: true },
     { label: 'Transfers', to: href.transfers(), icon: swapSvg, on: on('transfers'), top: true },
-    { label: 'Bets', to: href.bets(), icon: coinsSvg, on: on('bets'), top: true },
+    { label: 'Bets', to: href.bets(), icon: coinsSvg, on: on('bets'), top: false },
     mine
-      ? { label: 'My team', to: href.team(mine), icon: avatar(mine, 24), on: on('team') && id === mine, top: true, face: true }
+      ? { label: 'My team', to: href.team(mine), icon: avatar(mine, 24), on: on('team') && id === mine, top: false, face: true }
       : { label: 'Teams', to: href.teams(), icon: shirtSvg, on: on('teams', 'team'), top: true },
   ];
 }
@@ -249,8 +254,24 @@ function renderAccountButton() {
   // Asked of the relay when due, on any page: it's also what brings the account's followed team here.
   const name = betting.token ? account()?.name : undefined;
   button.innerHTML = name ? `<span class="account-initials">${esc(name.slice(0, 2).toUpperCase())}</span>` : personSvg;
-  button.setAttribute('aria-label', name ? `Account: ${name}` : 'Sign in');
-  button.toggleAttribute('aria-current', state.route.page === 'account');
+  button.setAttribute('aria-label', name ? `Account: ${name}` : 'Account and more');
+  button.toggleAttribute('aria-current', ['account', 'manage', 'bets'].includes(state.route.page));
+  document.getElementById('me-menu')!.innerHTML = meMenu(name);
+}
+
+/** The account button's menu: the team you follow (if you do), managing your FPL Draft team once it's linked, the bets, and the account. */
+export function meMenu(name?: string) {
+  const mine = mgr(state.myTeam) ? (state.myTeam as number) : null;
+  const { page, id } = state.route;
+  const link = (to: string, icon: string, label: string, on: boolean, sub = '') =>
+    `<a class="me-link" href="${to}"${on ? ' aria-current="page"' : ''}><span class="nav-icon">${icon}</span><span class="me-text"><span>${label}</span>${sub ? `<span class="me-sub">${esc(sub)}</span>` : ''}</span></a>`;
+  return [
+    // Without one followed, the top bar has all the teams instead.
+    mine ? link(href.team(mine), avatar(mine, 24), 'My team', page === 'team' && id === mine, mgr(mine)!.team) : '',
+    canMove() ? link(href.manage(), manageSvg, 'Manage', page === 'manage', 'Your FPL Draft team') : '',
+    link(href.bets(), coinsSvg, 'Bets', page === 'bets'),
+    link(href.account(), personSvg, name ? 'Account' : 'Sign in', page === 'account', name ?? ''),
+  ].join('');
 }
 
 export function syncSettings() {

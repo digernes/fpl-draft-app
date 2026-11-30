@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy · Draft League companion</title>
+    <meta name="description" content="What the Draft League companion browser extension, and draft.jostein.net, do with your data." />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2300985f'/%3E%3Cpath d='M10 8h12v4h-8v3h7v4h-7v5h-4z' fill='%23fff'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fafafa;
+        --card: #fff;
+        --text: #222;
+        --text-2: #717171;
+        --brand: #00985f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111;
+          --card: #1d1d1d;
+          --text: #f2f2f2;
+          --text-2: #a0a0a0;
+          --brand: #33c771;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 32px 16px 64px;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.6 'DM Sans',
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 24px 28px;
+        border-radius: 16px;
+        background: var(--card);
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 26px;
+      }
+      h2 {
+        margin: 28px 0 8px;
+        font-size: 18px;
+      }
+      .sub {
+        margin: 0 0 16px;
+        color: var(--text-2);
+      }
+      a {
+        color: var(--brand);
+      }
+      li + li {
+        margin-top: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Privacy</h1>
+      <p class="sub">
+        The Draft League companion browser extension, and <a href="https://draft.jostein.net">draft.jostein.net</a>. Updated 30 November
+        2026.
+      </p>
+
+      <p>
+        The Draft League companion is an unofficial extension, not made by or affiliated with the Premier League or Fantasy Premier League.
+        It lets draft.jostein.net, a site for one private FPL Draft league, show your FPL Draft team’s claims, trades, watchlist and lineup,
+        and make the moves you pick there.
+      </p>
+
+      <h2>What the extension does</h2>
+      <ul>
+        <li>
+          When draft.jostein.net asks, it opens FPL Draft (draft.premierleague.com) in a tab, or uses one you have open, and makes the same
+          requests FPL Draft’s own pages make there, as you, while you’re signed in. FPL Draft’s page adds your sign-in to those requests
+          itself: the extension never reads, keeps or sends your password, your sign-in or any token.
+        </li>
+        <li>
+          It reads your team, waiver claims, watchlist, trades and lineup from FPL Draft, and hands them to draft.jostein.net’s page in your
+          browser to show you.
+        </li>
+        <li>
+          It makes a move on FPL Draft only once you’ve confirmed it on draft.jostein.net; a free-agent signing, or accepting a trade, which
+          can’t be undone, it asks about once more in a window of its own.
+        </li>
+        <li>It runs only on draft.jostein.net and draft.premierleague.com, and does nothing on any other site.</li>
+      </ul>
+
+      <h2>What’s collected</h2>
+      <p>
+        Nothing. The extension sends nothing to its maker or anyone else: no analytics, no tracking, no advertising, and nothing is sold or
+        shared. What it reads from FPL Draft goes only to draft.jostein.net’s page in your own browser. That page keeps your FPL Draft
+        team’s id in your browser’s storage, to know which team is yours; it never leaves your device.
+      </p>
+
+      <h2>The site itself</h2>
+      <p>
+        draft.jostein.net shows the league from FPL Draft’s public data. If you create an account there for its fake-money betting, it keeps
+        the name you choose (shown on its leaderboard), a scrambled copy of your PIN, the team you follow and your bets. Settings such as
+        the theme stay in your browser.
+      </p>
+
+      <h2>Removing it</h2>
+      <p>
+        Remove the extension from your browser’s extensions page at any time; on draft.jostein.net’s Account page, Unlink forgets your team
+        on that device.
+      </p>
+
+      <h2>Questions</h2>
+      <p>
+        The code of the site and the extension is public:
+        <a href="https://github.com/digernes/fpl-draft-app">github.com/digernes/fpl-draft-app</a>. Ask there, by opening an issue.
+      </p>
+    </main>
+  </body>
+</html>

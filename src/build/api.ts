@@ -21,6 +21,8 @@ export interface Fetched {
   choices: api.DraftChoice[];
   /** player → manager who owns him now */
   ownerNow: Map<number, number>;
+  /** Players FPL Draft locks for now: dropped this round, not to be signed again until the next waivers. */
+  locked?: Set<number>;
   /** The main FPL game's bootstrap, for next-gameweek projections; null if it failed. */
   fplBoot: api.FplBootstrap | null;
   /** The main FPL game's countries, for the players' (in its bootstrap); null if it failed. */
@@ -78,6 +80,7 @@ export async function fetchLeague(leagueId: number, cacheDir: string | null): Pr
     trades: tradeRes.trades,
     choices: choiceRes.choices,
     ownerNow: new Map(statusRes.element_status.flatMap((s) => (s.owner ? [[s.element, s.owner] as const] : []))),
+    locked: new Set(statusRes.element_status.flatMap((s) => (!s.owner && s.status === 'l' ? [s.element] : []))),
     fplBoot,
     fplRegions,
     fplFixtures,

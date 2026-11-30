@@ -1,0 +1,12 @@
+# For `wrangler dev` (copy to worker/.dev.vars, which git ignores): FPL Draft accounts against the
+# relay's own stand-ins for the Premier League's sign-in and FPL Draft (fpl-mock.ts), so nothing
+# reaches the real game. Open the page with ?relay=local. The values are for local testing only.
+FPL_MOCK = "1"
+FPL_ISSUER = "http://localhost:8787/fpl-mock/as"
+FPL_CLIENT_ID = "draft-app-local"
+FPL_CLIENT_SECRET = "local-test-secret-not-for-production"
+# 32 random bytes, base64: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
+FPL_TOKEN_KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+FPL_REDIRECT_URI = "http://localhost:8787/fpl/callback"
+FPL_API = "http://localhost:8787/fpl-mock/api"
+FPL_APP_URL = "http://localhost:8766/?relay=local"

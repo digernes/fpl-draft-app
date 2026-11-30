@@ -45,6 +45,7 @@ export function buildPlayers(
       ...seasonUnderlying(season, pid),
       ...(referenced.has(pid) ? { pts: gws.map((gw) => pointsIn(pid, gw)) } : {}),
       owner: ownerNow.get(pid) ?? null,
+      ...(season.locked?.has(pid) ? { locked: true as const } : {}),
       status: el.status,
       ...(el.added && draftEnd && Date.parse(el.added) > draftEnd ? { added: firstGwAfter(el.added) } : {}),
       ...(el.news ? { news: el.news } : {}),

@@ -1,0 +1,158 @@
+/* --- A connected FPL Draft account: its card, its moves' panel (over the page, as the betslip
+   is, whose panel and buttons it shares) and picking the team ------------------------------- */
+
+.fpl-card,
+.fpl-panel-body {
+  display: grid;
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+
+.fpl-card {
+  padding-top: 12px;
+}
+
+.fpl-card p,
+.fpl-panel-body p {
+  margin: 0;
+}
+
+.fpl-small,
+.fpl-ask {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.fpl-summary {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.fpl-error {
+  color: var(--lose);
+  font-size: 13px;
+}
+
+.fpl-ok {
+  color: var(--green-text);
+  font-size: 13px;
+}
+
+/* The stand-ins say so, wherever a move would be made with them. */
+.fpl-test {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--featured);
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.fpl-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fpl-buttons .bet-button {
+  flex: 1 1 120px;
+}
+
+/* A player to pick: the one going the other way, or one of two to swap in the lineup. */
+.fpl-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+
+.fpl-pick.on {
+  border-color: var(--brand);
+  background: var(--odds-bg);
+}
+
+.fpl-pick-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fpl-pick-pts,
+.fpl-pick-pos {
+  flex: none;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.fpl-pick-pos {
+  width: 52px;
+}
+
+.fpl-row-buttons {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.fpl-row-buttons .bet-button {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.fpl-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--chip-border);
+  border-radius: 50%;
+  background: var(--chip-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.fpl-icon:disabled {
+  opacity: 0.35;
+}
+
+.list-head {
+  padding: 12px 16px 4px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.fpl-card .list-head {
+  padding: 4px 0 0;
+}
+
+/* What happens after a move is confirmed here, step by step, as it's made on FPL Draft. */
+.fpl-steps {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.fpl-steps b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* Saving a list (waiver claims, the watchlist) in the order just picked, under it. */
+.fpl-list-save {
+  padding: 12px 16px 16px;
+}

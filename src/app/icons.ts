@@ -55,3 +55,6 @@ export const coinsSvg = `<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx
 export const slidersSvg = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h6.5m4 0H14M2 11.5h1.5m4 0H14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10.5" cy="4.5" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.5" cy="11.5" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
 export const starSvg = (on: boolean) =>
   `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.6 1.9 4.1 4.5.5-3.4 3 1 4.4L8 11.3l-4 2.3 1-4.4-3.4-3 4.5-.5Z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+
+/** The Manage page's: sliders, for setting your team up. */
+export const manageSvg = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h1.5V5H6v2H1.5V5H3V1.5Zm0 7h1.5v6.5H3V8.5Zm4.25-7h1.5v8H10.5v2H6V9.5h1.25v-8Zm0 11.5h1.5v2H7.25v-2Zm4.25-11.5H13v2.5h1.5v2H10V4h1.5V1.5Zm0 6.5H13v7h-1.5V8Z" fill="currentColor"/></svg>`;

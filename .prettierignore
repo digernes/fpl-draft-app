@@ -10,3 +10,5 @@ public/sw.js
 tests/fixtures/
 # Hand-laid-out; whitespace between inline elements matters there
 public/index.html
+extension/dist/
+extension/release/

@@ -68,20 +68,18 @@ const titles = (html: string) =>
   [...html.matchAll(/<h2 class="card-title">([^<]+)<\/h2>|<span class="rc-title">([^<]+)<\/span>/g)].map((m) => m[1] ?? m[2]);
 
 describe('the draft league’s overview', () => {
-  it('puts the table and the last gameweek’s review beside the round, the prizes, the transfers and the original squads', () => {
+  it('puts the table and the last gameweek’s review beside the round and the original squads, the prizes and transfers left to the front page', () => {
     const [left, right] = viewOverview().split('<div class="col">').slice(1);
     assert.deepEqual(titles(left), ['Table', 'Gameweek 2 review']);
-    assert.deepEqual(titles(right), ['Gameweek 4', 'Highest scoring GW', 'Manager of the Month', 'Recent transfers', 'Original squad']);
+    // No Team of the week here, where the squads are too small for an XI.
+    assert.deepEqual(titles(right), ['Gameweek 4', 'Original squad']);
   });
 
-  it('leaves the review out before any gameweek has finished, and Manager of the Month before the months are known', () => {
+  it('leaves the review out before any gameweek has finished', () => {
     const d = data();
     d.meta.lastFinishedGw = 0;
-    delete d.meta.months;
     setData(d);
-    const html = viewOverview();
-    assert.doesNotMatch(html, /review/);
-    assert.doesNotMatch(html, /Manager of the Month/);
+    assert.doesNotMatch(viewOverview(), /review/);
   });
 
   it('ranks the original squads on the draft picks kept, then their share of the points', () => {

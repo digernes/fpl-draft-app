@@ -41,6 +41,10 @@
     background: var(--hover);
   }
 
+  .fpl-pick:hover {
+    background: var(--hover);
+  }
+
   .card-title-link:hover {
     text-decoration: underline;
   }
@@ -201,5 +205,9 @@
 
   .poll-pick:hover {
     opacity: 0.7;
+  }
+
+  .me-link:hover {
+    background: var(--hover);
   }
 }

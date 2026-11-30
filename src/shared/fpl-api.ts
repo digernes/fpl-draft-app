@@ -205,7 +205,8 @@ export const DraftChoices = z.object({
 });
 
 export const ElementStatus = z.object({
-  element_status: z.array(z.object({ element: id, owner: id.nullable() })),
+  /** `status`: a available, o owned, l locked (dropped this round: not to be signed until the next waivers). */
+  element_status: z.array(z.object({ element: id, owner: id.nullable(), status: z.string().optional() })),
 });
 
 // --- Draft: event/{gw}/live ----------------------------------------------------

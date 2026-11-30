@@ -17,3 +17,8 @@ public/sw.js.map
 public/data.json
 public/stats/
 public/seasons/index.json
+# wrangler dev settings, secrets among them
+worker/.dev.vars
+# built by `npm run extension`
+extension/dist/
+extension/release/

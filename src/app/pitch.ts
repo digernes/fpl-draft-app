@@ -33,6 +33,8 @@ export interface PitchPlayer {
   tip?: string;
   /** A named substitute who never came on: his photo and name faded, on the pitch and on a bench row alike. */
   faded?: boolean;
+  /** A button for an action, rather than a link to his page: picking a lineup, where a tap picks him to swap (`pressed` once picked). */
+  action?: { name: string; value: string; pressed: boolean };
 }
 
 export interface PitchSide {
@@ -125,10 +127,12 @@ function pitchPlayer(p: PitchPlayer) {
     at('bottom-left', bottomLeft),
     at('bottom-right', bottomRight),
   ].join('');
-  return `<a class="pp${p.faded ? ' faded' : ''}" href="${href.player(p.pid)}"${p.tip ? ` data-tip="${esc(p.tip)}"` : ''}>
-    <div class="pp-head">${photo(p.pid, 44)}<span class="pp-badge">${p.badge}</span>${around}</div>
-    ${nameOf(p, pl.club, pl.name)}${p.note ? `<div class="pp-note">${p.note}</div>` : ''}
-  </a>`;
+  const inner = `<div class="pp-head">${photo(p.pid, 44)}<span class="pp-badge">${p.badge}</span>${around}</div>
+    ${nameOf(p, pl.club, pl.name)}${p.note ? `<div class="pp-note">${p.note}</div>` : ''}`;
+  const tip = p.tip ? ` data-tip="${esc(p.tip)}"` : '';
+  if (p.action)
+    return `<button type="button" class="pp pp-pick" data-action="${p.action.name}" data-value="${esc(p.action.value)}" aria-pressed="${p.action.pressed}"${tip}>${inner}</button>`;
+  return `<a class="pp${p.faded ? ' faded' : ''}" href="${href.player(p.pid)}"${tip}>${inner}</a>`;
 }
 
 export function pitch(xi: PitchPlayer[], bench: PitchPlayer[] = []) {

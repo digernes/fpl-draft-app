@@ -29,7 +29,8 @@ describe('the betting page', () => {
       page.header!.tabs!.map((t) => t.label),
       ['Bet', 'Leaderboard', 'Feed'],
     );
-    assert.ok(navItems({ page: 'bets', tab: 'bet' }).some((i) => i.label === 'Bets' && i.on && i.top));
+    // On phones' bottom bar; the top bar has it in its account menu.
+    assert.ok(navItems({ page: 'bets', tab: 'bet' }).some((i) => i.label === 'Bets' && i.on && !i.top));
   });
 
   it('offers the next gameweek’s matches at their pre-match odds before the deadline', () => {

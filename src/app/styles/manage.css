@@ -1,0 +1,96 @@
+/* The Manage page: the free agents' watchlist star and news, and the count of trades offered to you on its tab. */
+
+.fpl-star {
+  color: var(--text-2);
+}
+
+.fpl-star[aria-pressed='true'] {
+  color: var(--brand);
+  border-color: var(--brand);
+}
+
+.fpl-news {
+  color: var(--pts-mid);
+}
+
+.tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--brand-solid);
+  color: var(--status-live-text);
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
+/* The lineup being picked: each player on the pitch a button, the one picked to swap ringed. */
+.fpl-lineup {
+  padding: 0 16px;
+}
+
+.pp-pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pp-pick[aria-pressed='true'] .photo {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
+/* The free agents' sorts, in a row under the card's header. */
+.fpl-sorts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 16px 4px;
+  font-size: 13px;
+}
+
+.fpl-sorts .muted {
+  margin-right: 4px;
+}
+
+/* A row dragged into another order: its handle to take hold of, and the row lifted while it's carried. */
+.fpl-handle {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 32px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font-size: 18px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.fpl-drag {
+  position: relative;
+  background: var(--card);
+  transition: transform 0.15s ease;
+}
+
+.fpl-drag.dragging {
+  z-index: 2;
+  box-shadow: var(--shadow);
+  transition: none;
+  cursor: grabbing;
+}
+
+.list > .fpl-drag:first-child > .lrow {
+  border-top: 0;
+}

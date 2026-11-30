@@ -14,6 +14,7 @@ import { isArchive, mgr } from '../lookups.ts';
 import { renderView, type PageView } from '../render.ts';
 import { href, TEAM_TABS, type Route } from '../router.ts';
 import { D, state } from '../state.ts';
+import { fplManageCard } from '../fpl-panel.ts';
 import { standingsTable } from '../league-tables.ts';
 import { fixturesCard, formCard, lineupCard, nextMatchCard, rivalsCard } from './team-overview.ts';
 import { originalCard, positionCard, squadCard } from './team-squad.ts';
@@ -60,11 +61,11 @@ export function pageTeam(route: Route): PageView {
     </div>`,
     squad: () => `<div class="cols">
       <div class="col">${squadCard(id)}</div>
-      <div class="col">${positionCard(id)}${originalCard(id)}</div>
+      <div class="col">${fplManageCard(id, 'lineup')}${positionCard(id)}${originalCard(id)}</div>
     </div>`,
     fixtures: () => `<div class="cols"><div class="col">${fixturesCard(id)}</div><div class="col">${rivalsCard(id)}</div></div>`,
     transfers: () => `<div class="cols">
-      <div class="col">${movesCard(id)}</div>
+      <div class="col">${fplManageCard(id, 'waivers')}${movesCard(id)}</div>
       <div class="col">${claimsCard(id)}${tradesCard(id)}</div>
     </div>`,
     'player-stats': () => playerStatsTab(id, route.arg),

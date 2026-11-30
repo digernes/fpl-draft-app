@@ -612,6 +612,8 @@ export interface Player {
   /** Points gameweek by gameweek, only for players in the league's story. */
   pts?: number[];
   owner: number | null;
+  /** A free agent FPL Draft locks for now: dropped this round, not to be signed again until the next waivers. */
+  locked?: true;
   status: string;
   /** For one FPL added after the draft (so nobody could draft him): the first gameweek he was in the game. */
   added?: number;

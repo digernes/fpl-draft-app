@@ -480,7 +480,12 @@ export function responses({ noFplBoot = false, preseason = false }: Options = {}
     },
     [`${draft}/draft/${LEAGUE_ID}/choices`]: { choices },
     [`${draft}/league/${LEAGUE_ID}/element-status`]: {
-      element_status: Array.from({ length: PLAYERS }, (_, i) => ({ element: i + 1, owner: ownerNow.get(i + 1) ?? null })),
+      // 61, dropped this round, is locked until the next waivers.
+      element_status: Array.from({ length: PLAYERS }, (_, i) => ({
+        element: i + 1,
+        owner: ownerNow.get(i + 1) ?? null,
+        status: ownerNow.has(i + 1) ? 'o' : i + 1 === 61 ? 'l' : 'a',
+      })),
     },
     'https://fantasy.premierleague.com/api/fixtures/?future=1': [
       ...fixtures.filter(([, , , , s]) => s === 'future').map(([id, g, h, a, s]) => fixtureJson(id, g, h, a, s)),
@@ -541,6 +546,7 @@ export function fetched(options: Options = {}): Fetched {
         s.owner ? [[s.element, s.owner] as const] : [],
       ),
     ),
+    locked: new Set([61]),
     fplBoot: fplBoot ? api.FplBootstrap.parse(fplBoot) : null,
     fplRegions: api.FplRegions.parse(get('https://fantasy.premierleague.com/api/regions/')),
     fplFixtures: api.FplFixtures.parse(get('https://fantasy.premierleague.com/api/fixtures/?future=1')),

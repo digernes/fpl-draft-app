@@ -41,6 +41,8 @@ describe('players', () => {
     assert.equal(p.total, season.elements.get(13)?.total_points);
     assert.equal(p.owner, 101);
     assert.equal(players[61].owner, null);
+    assert.equal(players[61].locked, true); // dropped this round, till the next waivers
+    assert.equal(players[62].locked, undefined);
   });
 
   it('gives gameweek-by-gameweek points only to the players in the league’s story', () => {

@@ -25,6 +25,7 @@ import {
 } from '../components.ts';
 import { eventRow } from '../event-icons.ts';
 import { esc, fmtDate, fmtShortDay, ordinal, plural, sum } from '../format.ts';
+import { fplPlayerCard } from '../fpl-panel.ts';
 import { club, first, isArchive, liveParts, liveXp, mgr, nextParts, nextXp, opponents, partsAt, player, slotOf, xpAt } from '../lookups.ts';
 import { projectedPill } from '../match-odds.ts';
 import { playerHistory, type History, type Spell, type StoryEvent, type Week } from '../player-history.ts';
@@ -62,7 +63,7 @@ export function pagePlayer(route: Route): PageView {
     },
     body: `${news}<div class="cols">
       <div class="col">${seasonCard(pid, p)}${timelineCard(pid, p, h)}</div>
-      <div class="col">${ownersCard(h)}${draftCard(h)}${nextCard(pid, p)}${similarCard(pid, p)}</div>
+      <div class="col">${fplPlayerCard(pid)}${ownersCard(h)}${draftCard(h)}${nextCard(pid, p)}${similarCard(pid, p)}</div>
     </div>`,
   };
 }

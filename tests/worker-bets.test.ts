@@ -2,7 +2,6 @@ import { drawIntoNothing } from './fixtures/browser.ts';
 
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
-import { DatabaseSync } from 'node:sqlite';
 
 import { ALLOWANCE, oddsNow, type Bet, type Board, type Me } from '../src/shared/bets.ts';
 import type { Data } from '../src/shared/data.ts';
@@ -11,6 +10,7 @@ import { slimFeed } from '../worker/feed.ts';
 import worker from '../worker/index.ts';
 import { NOW, rawFeed } from './fixtures/live-feed.ts';
 import { annVBobLive } from './fixtures/match.ts';
+import { sqlStorage } from './fixtures/sql-storage.ts';
 
 drawIntoNothing();
 
@@ -44,23 +44,6 @@ function upstream() {
     if (u.startsWith('https://draft.premierleague.com/api/event/3/live')) return Response.json(rawFeed());
     return new Response('Forbidden', { status: 403 });
   });
-}
-
-// A SQLite-backed object's database, as Node's own SQLite runs it.
-function sqlStorage(): SqlStorage {
-  const db = new DatabaseSync(':memory:');
-  return {
-    exec<T>(query: string, ...bindings: unknown[]) {
-      const rows = db.prepare(query).all(...(bindings as (string | number | null)[])) as T[];
-      return {
-        toArray: () => rows,
-        one: () => {
-          if (rows.length !== 1) throw new Error(`Expected one row, got ${rows.length}`);
-          return rows[0];
-        },
-      };
-    },
-  };
 }
 
 // The relay with one book, its clock set by `clock`.

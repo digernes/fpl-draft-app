@@ -47,6 +47,7 @@ describe('fetching the league', () => {
     assert.deepEqual(Object.keys(league.live), ['1', '2', '3']);
     assert.equal(league.ownerNow.get(63), 101);
     assert.equal(league.ownerNow.has(61), false);
+    assert.deepEqual(league.locked, new Set([61])); // dropped this round
   });
 
   it('keeps the raw responses in the cache, and reads them back instead of asking again', async (t) => {

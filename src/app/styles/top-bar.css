@@ -182,17 +182,66 @@
 
 /* The account's, at the bar's end beside the settings: its name's first letters on the brand
    colour once signed in. */
-.account-btn {
+.me {
+  position: relative;
   flex: none;
   margin-left: auto;
 }
 
-.topnav + .account-btn {
+.topnav + .me {
   margin-left: 0;
 }
 
-.account-btn + .settings {
+.me + .settings {
   margin-left: -16px;
+}
+
+/* The account button's menu: your team, Manage, the bets and the account. */
+.me-menu {
+  top: 48px;
+  right: 0;
+  width: 260px;
+  padding: 8px;
+}
+
+.me-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.me-text {
+  display: grid;
+  min-width: 0;
+}
+
+.me-sub {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.me-link .nav-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+
+.me-link .nav-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.me-link[aria-current='page'] {
+  background: var(--search-bg);
 }
 
 .account-initials {
@@ -348,7 +397,7 @@
     padding: 0 10px;
   }
 
-  .account-btn + .settings {
+  .me + .settings {
     margin-left: -8px;
   }
 }

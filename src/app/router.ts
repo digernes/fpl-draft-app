@@ -2,10 +2,12 @@
 // team, match and player, each with its tabs, like #/league/table, #/team/123/squad (and
 // #/team/123/stats/goals for one of its Team stats' whole tables),
 // #/match/9/123-456, #/premier-league/match/81/player-stats and #/player/351, and the
-// betting at #/bets, and the account it's done with at #/account. Links from
+// betting at #/bets, the account it's done with at #/account, and managing your own FPL Draft
+// team at #/manage. Links from
 // before the pages (#table, #squads/123) still land where they used to.
 
-export type Page = 'home' | 'league' | 'pl' | 'transfers' | 'teams' | 'team' | 'match' | 'pl-match' | 'player' | 'bets' | 'account';
+export type Page =
+  'home' | 'league' | 'pl' | 'transfers' | 'teams' | 'team' | 'match' | 'pl-match' | 'player' | 'bets' | 'account' | 'manage';
 
 export interface Route {
   page: Page;
@@ -28,6 +30,7 @@ export const TEAM_TABS = ['overview', 'squad', 'fixtures', 'transfers', 'player-
 export const MATCH_TABS = ['facts', 'commentary', 'lineup', 'table', 'stats', 'h2h'] as const;
 export const PL_MATCH_TABS = ['facts', 'player-stats'] as const;
 export const BETS_TABS = ['bet', 'leaderboard', 'feed'] as const;
+export const MANAGE_TABS = ['lineup', 'players', 'waivers', 'trades', 'watchlist'] as const;
 
 const num = (s: string | undefined) => (s && /^\d+$/.test(s) ? Number(s) : undefined);
 const tabOf = (tabs: readonly string[], s: string | undefined) => (s && tabs.includes(s) ? s : tabs[0]);
@@ -73,6 +76,8 @@ export function parseRoute(hash: string): Route {
       return { page: 'bets', tab: tabOf(BETS_TABS, a) };
     case 'account':
       return { page: 'account', tab: '' };
+    case 'manage':
+      return { page: 'manage', tab: tabOf(MANAGE_TABS, a) };
     case 'team':
       // The Player stats and Team stats tabs take a stat, for its whole list.
       if (num(a))
@@ -109,6 +114,7 @@ export const href = {
   teams: () => '#/teams',
   bets: (tab = 'bet') => `#/bets${tabPath(tab, 'bet')}`,
   account: () => '#/account',
+  manage: (tab = 'lineup') => `#/manage${tabPath(tab, 'lineup')}`,
   /** A tab, with the Player stats or Team stats tab's stat. */
   team: (id: number, tab = 'overview', stat?: string) => `#/team/${id}${tabPath(tab, 'overview')}${stat ? `/${stat}` : ''}`,
   match: (m: { gw: number; home: number; away: number }, tab = 'facts') => `#/match/${m.gw}/${m.home}-${m.away}${tabPath(tab, 'facts')}`,
