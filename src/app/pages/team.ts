@@ -2,7 +2,9 @@
 // the table and a Follow button, then the tabs. Overview: form, the next match, the last
 // starting XI, the table and head to head. Squad: the squad (or everyone ever owned) with
 // this round's points, the next round's expected points and what each has scored for the
-// team. Fixtures, Transfers, and Stats: the season's numbers and who scored them.
+// team. Fixtures, Transfers, Player stats: the team's top three at each stat, as
+// fotmob.com's, and Team stats: the league's teams ranked at each stat, as fotmob.com's,
+// then the season's numbers and who scored them.
 
 import { onAction } from '../actions.ts';
 import { avatar, card, empty } from '../components.ts';
@@ -15,6 +17,8 @@ import { D, state } from '../state.ts';
 import { standingsTable } from '../league-tables.ts';
 import { fixturesCard, formCard, lineupCard, nextMatchCard, rivalsCard } from './team-overview.ts';
 import { originalCard, positionCard, squadCard } from './team-squad.ts';
+import { playerStatsTab } from './team-player-stats.ts';
+import { isStatTable, teamStatCards } from './team-stat-cards.ts';
 import { benchCard, scorersCard, seasonCard } from './team-stats.ts';
 import { claimsCard, movesCard, tradesCard } from './team-transfers.ts';
 
@@ -23,7 +27,8 @@ const LABELS: Record<(typeof TEAM_TABS)[number], string> = {
   squad: 'Squad',
   fixtures: 'Fixtures',
   transfers: 'Transfers',
-  stats: 'Stats',
+  'player-stats': 'Player stats',
+  stats: 'Team stats',
 };
 
 for (const [action, key] of [
@@ -62,10 +67,14 @@ export function pageTeam(route: Route): PageView {
       <div class="col">${movesCard(id)}</div>
       <div class="col">${claimsCard(id)}${tradesCard(id)}</div>
     </div>`,
-    stats: () => `<div class="cols">
+    'player-stats': () => playerStatsTab(id, route.arg),
+    stats: () =>
+      isStatTable(route.arg)
+        ? teamStatCards(id, route.arg)
+        : `<div class="team-stats">${teamStatCards(id)}<section class="top3-section"><h2 class="top3-title">Season</h2><div class="cols">
       <div class="col">${seasonCard(id)}${scorersCard(id)}</div>
       <div class="col">${positionCard(id)}${benchCard(id)}</div>
-    </div>`,
+    </div></section></div>`,
   };
   return {
     title: route.tab === 'overview' ? m.team : `${LABELS[route.tab as keyof typeof LABELS]} · ${m.team}`,

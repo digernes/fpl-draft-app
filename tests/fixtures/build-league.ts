@@ -502,6 +502,8 @@ export function responses({ noFplBoot = false, preseason = false }: Options = {}
         region: { 13: 161, 14: 241, 15: 999 }[el.id] ?? null,
         birth_date: el.id === 13 ? '2000-07-21' : null,
         team_join_date: el.id === 13 ? '2022-07-01' : null,
+        // 13 at £9.5m, the rest at £4.0m to £5.9m; 15 without one.
+        now_cost: el.id === 13 ? 95 : el.id === 15 ? null : 40 + (el.id % 20),
       })),
       phases: [
         { name: 'Overall', start_event: 1, stop_event: 38 },

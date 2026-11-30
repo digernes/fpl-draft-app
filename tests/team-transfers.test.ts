@@ -64,13 +64,16 @@ describe('a team’s transfers', () => {
       listRows(html).map((r) => r.replace(/ · [^·]* ago| · last week/, '')),
       ['Palmer For Saka · Trade with Bob · GW 3', 'Gabriel For White · Free agent · GW 2 +4'],
     );
-    assert.match(html, /<span data-tip="Points since by the player in, less the player out">\+4<\/span>/);
+    assert.match(
+      html,
+      /<span data-tip="Points by the player in while he stayed in the squad, less the player out’s over those gameweeks">\+4<\/span>/,
+    );
   });
 
   it('leads with the player in or the player out, with his own points since', () => {
     state.moves = 'in';
     assert.match(listRows(movesCard(1))[1], /^Gabriel In, for White · Free agent · GW 2 · .* 4$/);
-    assert.match(movesCard(1), /data-tip="Points since by Gabriel">4</);
+    assert.match(movesCard(1), /data-tip="Points by Gabriel while he stayed in the squad">4</);
     state.moves = 'out';
     assert.match(listRows(movesCard(1))[1], /^White Out, for Gabriel · Free agent · GW 2 · .* 0$/);
     assert.match(movesCard(1), /data-action="moves" data-value="out" aria-pressed="true"/);

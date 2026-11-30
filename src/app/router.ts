@@ -1,5 +1,6 @@
 // The page's addresses, as fotmob.com's: the home page at #/, then a page per league,
-// team, match and player, each with its tabs, like #/league/table, #/team/123/squad,
+// team, match and player, each with its tabs, like #/league/table, #/team/123/squad (and
+// #/team/123/stats/goals for one of its Team stats' whole tables),
 // #/match/9/123-456, #/premier-league/match/81/player-stats and #/player/351, and the
 // betting at #/bets, and the account it's done with at #/account. Links from
 // before the pages (#table, #squads/123) still land where they used to.
@@ -23,7 +24,7 @@ export interface Route {
 
 export const LEAGUE_TABS = ['overview', 'table', 'fixtures', 'stats', 'transfer-stats', 'draft'] as const;
 export const PL_TABS = ['overview', 'fixtures', 'table', 'players', 'team-stats'] as const;
-export const TEAM_TABS = ['overview', 'squad', 'fixtures', 'transfers', 'stats'] as const;
+export const TEAM_TABS = ['overview', 'squad', 'fixtures', 'transfers', 'player-stats', 'stats'] as const;
 export const MATCH_TABS = ['facts', 'commentary', 'lineup', 'table', 'stats', 'h2h'] as const;
 export const PL_MATCH_TABS = ['facts', 'player-stats'] as const;
 export const BETS_TABS = ['bet', 'leaderboard', 'feed'] as const;
@@ -73,7 +74,14 @@ export function parseRoute(hash: string): Route {
     case 'account':
       return { page: 'account', tab: '' };
     case 'team':
-      if (num(a)) return { page: 'team', tab: tabOf(TEAM_TABS, b), id: num(a) };
+      // The Player stats and Team stats tabs take a stat, for its whole list.
+      if (num(a))
+        return {
+          page: 'team',
+          tab: tabOf(TEAM_TABS, b),
+          id: num(a),
+          ...((b === 'player-stats' || b === 'stats') && rest[2] ? { arg: rest[2] } : {}),
+        };
       break;
     case 'match': {
       const [home, away] = (b ?? '').split('-').map(num);
@@ -101,7 +109,8 @@ export const href = {
   teams: () => '#/teams',
   bets: (tab = 'bet') => `#/bets${tabPath(tab, 'bet')}`,
   account: () => '#/account',
-  team: (id: number, tab = 'overview') => `#/team/${id}${tabPath(tab, 'overview')}`,
+  /** A tab, with the Player stats or Team stats tab's stat. */
+  team: (id: number, tab = 'overview', stat?: string) => `#/team/${id}${tabPath(tab, 'overview')}${stat ? `/${stat}` : ''}`,
   match: (m: { gw: number; home: number; away: number }, tab = 'facts') => `#/match/${m.gw}/${m.home}-${m.away}${tabPath(tab, 'facts')}`,
   plMatch: (id: number, tab = 'facts') => `#/premier-league/match/${id}${tabPath(tab, 'facts')}`,
   player: (pid: number) => `#/player/${pid}`,

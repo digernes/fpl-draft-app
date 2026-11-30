@@ -42,6 +42,10 @@ export interface Data {
   underlying?: ById<ById<Underlying>>;
   /** Beside `underlying`: the points in his xP that stay as FPL scored them, in shared/underlying.ts's AS_SCORED order without the noughts at the end, for its tooltip. Missing from older data. */
   asScored?: ById<ById<number[]>>;
+  /** Gameweek → player → his projected points at its deadline, for everyone in a lineup that gameweek: the site's model's, kept from build to build. Missing from older archives. */
+  projected?: ById<ById<number>>;
+  /** Entry → player → what he did for the team, in SQUAD_STATS order: in its XI, but for the bench's points and weeks. Missing from older archives. */
+  squadStats?: ById<ById<number[]>>;
   /** The real Premier League's matches, the whole season's, in kick-off order. Missing from older archives. */
   plMatches?: PlMatch[];
   /** The model's club ratings before the next gameweek, for the Premier League's Team stats. Missing before any gameweek is played, and from older archives. */
@@ -438,7 +442,7 @@ export interface Lineup {
 
 export interface LiveData extends SlimLive {
   gw: number;
-  /** Expected points for this gameweek, for everyone in a lineup. */
+  /** Expected points for this gameweek, for everyone in a lineup and, the site's, for everyone else whose club plays who might score. */
   ep: ById<number>;
   /** Those taken apart (from the site's model only): the live odds take the appearance and clean-sheet points from them, which FPL hands out at 1 and 60 minutes, and the defensive contributions', which it hands out at a threshold. */
   parts?: ById<XpParts>;
@@ -528,6 +532,9 @@ export interface Claim {
   priority: number | null;
   outcome: 'won' | 'lost' | 'void';
   winner: number | null;
+  /** Its waiver run, and its place in it, as a move's. Missing from older archives. */
+  at?: string;
+  order?: number;
 }
 
 export interface TransferSummary {
@@ -613,6 +620,8 @@ export interface Player {
   born?: string;
   nation?: [name: string, code: string];
   joined?: string;
+  /** FPL's price in its main game, in millions (the Draft game has none). */
+  price?: number;
   /** The season's xG, xA and expected points (as the xG table counts them) over the finished gameweeks, for anyone who has played. */
   xs?: [xg: number, xa: number, xp: number];
   /** Expected points for the next gameweek, from the site's model (FPL's before a gameweek has been played). */
@@ -624,6 +633,46 @@ export interface Player {
   /** The site's for the gameweeks after the next that show projected XIs, in order, for players in a squad. */
   ahead?: { ep: number; parts?: XpParts }[];
 }
+
+/**
+ * What a player did for a draft team over the season (Data.squadStats), in this order: from
+ * the gameweeks he was in its XI (an automatic substitute's among them), but for the points
+ * he scored on its bench and the weeks he spent there. Defensive contributions are the times
+ * he reached FPL's threshold, hauls the gameweeks of 10 points or more, autoSubs the times he
+ * came on from the bench. Projected points are for the XI as picked at each finished
+ * gameweek's deadline, before those came on, and projectedGwPts his points in the XI in the
+ * gameweeks that have them (the first has none), to set against them.
+ */
+export const SQUAD_STATS = [
+  'starts',
+  'minutes',
+  'points',
+  'goals',
+  'assists',
+  'xg',
+  'xa',
+  'xgc',
+  'cleanSheets',
+  'saves',
+  'defcons',
+  'bonus',
+  'bps',
+  'tackles',
+  'recoveries',
+  'yellow',
+  'red',
+  'ownGoals',
+  'pensSaved',
+  'pensMissed',
+  'xp',
+  'projected',
+  'projectedGwPts',
+  'hauls',
+  'benchPts',
+  'benchWeeks',
+  'autoSubs',
+] as const;
+export type SquadStat = (typeof SQUAD_STATS)[number];
 
 export interface SeasonIndex {
   seasons: SeasonEntry[];

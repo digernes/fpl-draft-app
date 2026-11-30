@@ -1,4 +1,4 @@
-// Transfer stats: every move with what it has been worth since, waiver claims won and
+// Transfer stats: every move with what it was worth while it lasted, waiver claims won and
 // lost, the most contested players, and each manager's summary.
 
 import type { Claim, Move, ScoredMove, TransferSummary, Transfers } from '../shared/data.ts';
@@ -16,9 +16,9 @@ export function buildTransfers(season: Season, managerIds: number[], waiverOrder
   const pointsSince: PointsSince = (id, gw) => sum(finishedGws.filter((g) => g >= gw).map((g) => pointsIn(id, g)));
 
   const moves = [...signings(season), ...tradeMoves(trades)];
-  scoreMoves(moves, season, lineup, pointsSince);
+  scoreMoves(moves, season, lineup);
   moves.sort((a, b) => b.at.localeCompare(a.at) || (b.order ?? 0) - (a.order ?? 0));
-  const claims = waiverClaims(transactions);
+  const claims = waiverClaims(transactions, season.events);
 
   const scoredMoves = moves.filter(isScored).filter((mv) => mv.type !== 'trade');
   return {
@@ -29,7 +29,11 @@ export function buildTransfers(season: Season, managerIds: number[], waiverOrder
     hotPotatoes: hotPotatoes(season, managerIds, lineup, moves),
     mostDropped: mostDropped(moves, season.elements),
     bestPickups: [...scoredMoves].sort((a, b) => b.net - a.net || b.banked - a.banked).slice(0, 6),
-    regrets: [...scoredMoves].sort((a, b) => b.outPts - a.outPts || a.net - b.net).slice(0, 6),
+    // The ones that got away: what the player dropped has scored since, whatever came of the one signed for him.
+    regrets: scoredMoves
+      .map((mv) => ({ ...mv, outPts: pointsSince(mv.out, mv.gw) }))
+      .sort((a, b) => b.outPts - a.outPts || a.net - b.net)
+      .slice(0, 6),
     byGw: movesByGw(season, moves),
     // The relay sends the trade log in the same shape, so the page can swap one for the other.
     trades: slimTransfers([], trades, []).trades,
@@ -72,22 +76,27 @@ function tradeMoves(trades: Trade[]): Move[] {
     });
 }
 
-// What each move has been worth since: the points of the player in and the player out, and
-// those the player in scored in the manager's XI.
-function scoreMoves(moves: Move[], season: Season, lineup: LineupOf, pointsSince: PointsSince) {
+// What each move has been worth while the player in stayed in the manager's squad (to the
+// move that let him go, if one has): the points of the player in and the player out over those
+// gameweeks, and those the player in scored in the manager's XI.
+function scoreMoves(moves: Move[], season: Season, lineup: LineupOf) {
   const { finishedGws, lastFinishedGw, pointsIn } = season;
-  const bankedSince = (entry: number, id: number, gw: number) =>
-    sum(finishedGws.filter((g) => g >= gw && lineup(entry, g)?.xi.includes(id)).map((g) => pointsIn(id, g)));
   for (const mv of moves) {
     if (mv.gw > lastFinishedGw) continue; // nothing scored yet
-    mv.inPts = pointsSince(mv.in, mv.gw);
-    mv.outPts = pointsSince(mv.out, mv.gw);
+    const gone = moves
+      .filter((later) => later.manager === mv.manager && later.out === mv.in && later.at > mv.at)
+      .reduce((first, later) => Math.min(first, later.gw), Infinity);
+    const stayed = finishedGws.filter((g) => g >= mv.gw && g < gone);
+    const points = (id: number) => sum(stayed.map((g) => pointsIn(id, g)));
+    mv.inPts = points(mv.in);
+    mv.outPts = points(mv.out);
     mv.net = mv.inPts - mv.outPts;
-    mv.banked = bankedSince(mv.manager, mv.in, mv.gw);
+    mv.banked = sum(stayed.filter((g) => lineup(mv.manager, g)?.xi.includes(mv.in)).map((g) => pointsIn(mv.in, g)));
   }
 }
 
-function waiverClaims(transactions: Transaction[]): Claim[] {
+// Each claim with when its waiver run was and its place in it, which the moves it made have too.
+function waiverClaims(transactions: Transaction[], events: Season['events']): Claim[] {
   const claims = transactions.filter((t) => t.kind === 'w');
   const wonBy = new Map(claims.filter((t) => t.result === 'a').map((t) => [`${t.event}:${t.element_in}`, t.entry]));
   return claims.map((t) => {
@@ -100,6 +109,8 @@ function waiverClaims(transactions: Transaction[]): Claim[] {
       priority: t.priority,
       outcome: claimOutcome(t, winner),
       winner,
+      at: events.find((e) => e.id === t.event)?.waivers_time ?? t.added,
+      order: t.index ?? 0,
     };
   });
 }

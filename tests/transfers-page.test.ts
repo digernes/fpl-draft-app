@@ -94,7 +94,7 @@ describe('the Transfer center', () => {
     assert.deepEqual(rows(allTransfers()), ['Ann ⇄ Bob, Trade: Saka → Palmer', 'Ann, Free agent: White → Gabriel']);
   });
 
-  it('shows the waiver claims that failed when asked, faded after their gameweek’s moves', () => {
+  it('shows the waiver claims that failed when asked, faded, in among their gameweek’s moves', () => {
     assert.doesNotMatch(allTransfers(), /tc-row failed/);
     state.moveFailed = 'show';
     const html = allTransfers();
@@ -105,6 +105,14 @@ describe('the Transfer center', () => {
     assert.match(text(failed.split('<span class="tc-swaps">')[0]), /^Ann /);
     assert.match(failed, /<span class="tc-how" data-tip="Another manager with better waiver priority got him">Claim lost to Cy<\/span>/);
     assert.match(text(failed.split('<span class="tc-swaps">')[1].split('</span></span>')[0]), /White → Watkins/);
+    // Where the claims have their waiver run's time and place in it, as data.json has them now, in
+    // among the moves in the order the run went through them, the last first.
+    const timed = data();
+    timed.transfers.moves[3] = { ...timed.transfers.moves[3], order: 11 };
+    timed.transfers.claims = timed.transfers.claims.map((c, i) => ({ ...c, at: timed.transfers.moves[3].at, order: [11, 12][i] }));
+    setData(timed);
+    const gw2 = allTransfers().split('Gameweek 2')[1];
+    assert.ok(gw2.indexOf('<div class="tc-row failed">') < gw2.indexOf('<div class="tc-row">'));
     // A void one says so; a free agent or a trade can't fail this way, and another team's aren't its.
     const d = data();
     d.transfers.claims[1] = { ...d.transfers.claims[1], outcome: 'void', winner: null };

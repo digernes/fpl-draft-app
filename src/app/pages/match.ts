@@ -53,7 +53,12 @@ export function pageMatch(route: Route): PageView {
     lineup: () => lineupCard(m),
     stats: () => statsTab(m, l),
     h2h: () => headToHead(m),
-    table: () => card({ title: 'Table', body: standingsTable('overall', { highlight: [m.home, m.away] }) }),
+    // As fotmob.com names the league above its table, a link to the league's own.
+    table: () =>
+      card({
+        title: `<a class="card-title-link" href="${href.league('table')}">Draft League Table</a>`,
+        body: standingsTable('overall', { highlight: [m.home, m.away] }),
+      }),
   };
   return {
     title: `${mgr(m.home)!.first} v ${mgr(m.away)!.first} · GW ${m.gw}`,

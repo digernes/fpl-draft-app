@@ -46,7 +46,14 @@ describe('a team’s page', () => {
     assert.match(header!.side!, /<span>Follow<\/span>/);
     assert.deepEqual(
       header!.tabs!.map((t) => `${t.label} ${t.href}`),
-      ['Overview #/team/1', 'Squad #/team/1/squad', 'Fixtures #/team/1/fixtures', 'Transfers #/team/1/transfers', 'Stats #/team/1/stats'],
+      [
+        'Overview #/team/1',
+        'Squad #/team/1/squad',
+        'Fixtures #/team/1/fixtures',
+        'Transfers #/team/1/transfers',
+        'Player stats #/team/1/player-stats',
+        'Team stats #/team/1/stats',
+      ],
     );
     assert.equal(page(1, 'squad').title, 'Squad · Ann’s & Co');
   });

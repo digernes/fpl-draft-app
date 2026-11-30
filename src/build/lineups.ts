@@ -150,7 +150,16 @@ export interface LiveExpected {
 export function buildLiveData(season: Season, lineups: Lineups, x: LiveExpected, previous: Partial<Data> | null): LiveData | undefined {
   const { currentGw: gw, finishedGws, live } = season;
   if (!gw || finishedGws.includes(gw) || !live[gw]) return undefined;
-  const ids = [...new Set(Object.values(lineups).flatMap((byGw) => byGw[gw]?.picks ?? []))].sort((a, b) => a - b);
+  const picked = [...new Set(Object.values(lineups).flatMap((byGw) => byGw[gw]?.picks ?? []))].sort((a, b) => a - b);
+  // The site's projections for everyone whose club plays and who might score, not just the
+  // squads: a Premier League match's lineups show them before kick-off too.
+  const playing = new Set(live[gw].fixtures.flatMap((f) => [f.team_h, f.team_a]));
+  const ids = [
+    ...new Set([
+      ...picked,
+      ...[...season.elements.values()].filter((el) => playing.has(el.team) && round(x.now(el.id), 1) > 0).map((el) => el.id),
+    ]),
+  ].sort((a, b) => a - b);
   const before = previous?.live?.gw === gw ? previous.live : null;
   const atDeadline = !before && previous?.meta?.nextGw === gw ? previous.players : null;
   const fpl = (pid: number) =>
@@ -158,7 +167,7 @@ export function buildLiveData(season: Season, lineups: Lineups, x: LiveExpected,
     (x.fromFpl ? atDeadline?.[pid]?.ep : atDeadline?.[pid]?.fpl) ??
     round(x.fplNow(pid), 1);
   const feed = { gw, ...slimLive(live[gw]) };
-  if (x.fromFpl) return { ...feed, ep: Object.fromEntries(ids.map((pid) => [pid, fpl(pid)])) };
+  if (x.fromFpl) return { ...feed, ep: Object.fromEntries(picked.map((pid) => [pid, fpl(pid)])) };
   const parts: ById<XpParts> = {};
   for (const pid of ids) {
     const p = x.parts?.(pid);
@@ -169,7 +178,7 @@ export function buildLiveData(season: Season, lineups: Lineups, x: LiveExpected,
     ep: Object.fromEntries(ids.map((pid) => [pid, round(x.now(pid), 1)])),
     parts,
     cleanSheet: readScoring(season.boot.settings.scoring).cleanSheet,
-    fplEp: Object.fromEntries(ids.map((pid) => [pid, fpl(pid)])),
+    fplEp: Object.fromEntries(picked.map((pid) => [pid, fpl(pid)])),
   };
 }
 

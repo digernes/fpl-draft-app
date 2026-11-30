@@ -1,5 +1,5 @@
 // The draft league's Overview tab, laid out as fotmob.com's league overview: the table and
-// the latest review, then this round's matches, the prize, Manager of the Month, the recent
+// the latest review, then this round's matches, the Team of the week, the prize, Manager of the Month, the recent
 // transfers and the original squads.
 
 import type { TopGameweek } from '../../shared/data.ts';
@@ -11,6 +11,7 @@ import { first, isLive, isSettling, lineupFor } from '../lookups.ts';
 import { oddsToggle } from '../match-odds.ts';
 import { featuredGw, matchList, roundSubtitle, showsOdds } from '../matches.ts';
 import { recentTransfersCard } from '../pages/transfers.ts';
+import { teamOfTheWeekCard } from '../team-of-the-week.ts';
 import { href } from '../router.ts';
 import { D, state } from '../state.ts';
 import { standingsTable, tableModeToggle } from '../league-tables.ts';
@@ -22,7 +23,7 @@ export function viewOverview() {
     : '';
   return `<div class="cols">
     <div class="col">${tableCard()}${review}</div>
-    <div class="col">${roundCard()}${gwPrizeCard()}${awardsCard()}${recentTransfersCard()}${retentionMiniCard()}</div>
+    <div class="col">${roundCard()}${teamOfTheWeekCard()}${gwPrizeCard()}${awardsCard()}${recentTransfersCard()}${retentionMiniCard()}</div>
   </div>`;
 }
 

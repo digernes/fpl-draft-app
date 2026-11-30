@@ -32,18 +32,32 @@ export function movesCard(id: number) {
   });
 }
 
-// What a move's row leads with under each filter, and which of its points since it shows.
+// What a move's row leads with under each filter, and which of its points it shows.
 const MOVE_VIEWS = {
   all: {
     main: 'in',
     other: 'out',
     since: 'net',
     verb: 'For',
-    tip: () => 'Points since by the player in, less the player out',
+    tip: () => 'Points by the player in while he stayed in the squad, less the player out’s over those gameweeks',
     show: signed,
   },
-  in: { main: 'in', other: 'out', since: 'inPts', verb: 'In, for', tip: (name: string) => `Points since by ${name}`, show: String },
-  out: { main: 'out', other: 'in', since: 'outPts', verb: 'Out, for', tip: (name: string) => `Points since by ${name}`, show: String },
+  in: {
+    main: 'in',
+    other: 'out',
+    since: 'inPts',
+    verb: 'In, for',
+    tip: (name: string) => `Points by ${name} while he stayed in the squad`,
+    show: String,
+  },
+  out: {
+    main: 'out',
+    other: 'in',
+    since: 'outPts',
+    verb: 'Out, for',
+    tip: (name: string) => `Points by ${name} while the player signed for him stayed in the squad`,
+    show: String,
+  },
 } as const;
 
 function moveRow(mv: Move, view: (typeof MOVE_VIEWS)[keyof typeof MOVE_VIEWS]) {

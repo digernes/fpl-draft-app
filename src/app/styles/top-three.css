@@ -1,0 +1,146 @@
+/* --- fotmob.com's stat cards (top-three.ts): a card a stat with its top three ---------- */
+
+.top3-tab,
+.team-stats {
+  display: grid;
+  gap: 24px;
+}
+
+.top3-section {
+  display: grid;
+  gap: 12px;
+}
+
+.top3-title {
+  padding: 0 12px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+/* Three across on a desktop, as fotmob.com's, two on a tablet and one on a phone. */
+.top3-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.top3-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 64px;
+  padding: 0 16px 0 24px;
+}
+
+.top3-total {
+  margin-left: 4px;
+  color: var(--text-2);
+}
+
+.top3-more {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--text-2);
+}
+
+.top3-more .chev {
+  width: 16px;
+  height: 16px;
+}
+
+.top3-rows {
+  padding: 0 24px;
+}
+
+.top3-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 64px;
+  border-bottom: 1px solid var(--row-divider);
+}
+
+.top3-row:last-child {
+  border-bottom: 0;
+}
+
+.top3-rank {
+  flex: none;
+  width: 14px;
+  color: var(--text-2);
+  font-size: 13px;
+  text-align: center;
+}
+
+.top3-row.mine .top3-name {
+  font-weight: 500;
+}
+
+.top3-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top3-val {
+  flex: none;
+  min-width: 24px;
+  padding: 5px 8px;
+  border-radius: 18px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 14px;
+  text-align: center;
+}
+
+/* The leader's figure in its manager's colour, as fotmob.com's is in its club's. */
+.top3-val.lead,
+.top3-list .lrow-value.top {
+  background: var(--av-bg);
+  color: var(--av-ink, #fff);
+}
+
+.top3-list-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.top3-back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--arrow-btn);
+}
+
+.top3-back .chev {
+  width: 16px;
+  height: 16px;
+}
+
+/* One under another on a phone, as fotmob.com's, a little shorter. */
+@media (max-width: 599px) {
+  .top3-head {
+    height: 56px;
+    padding: 0 8px 0 16px;
+  }
+
+  .top3-row {
+    height: 56px;
+  }
+
+  .top3-rows {
+    padding: 0 16px;
+  }
+}

@@ -104,8 +104,9 @@ describe('a head-to-head’s page', () => {
     assert.notEqual(cardTitled(page(4, 2, 3).body, 'Team form'), '');
   });
 
-  it('has the table with both sides picked out, and the Stats tab', () => {
+  it('has the draft league’s table, a link to its own, with both sides picked out, and the Stats tab', () => {
     const table = bobCy('table').body;
+    assert.match(table, /<h2 class="card-title"><a class="card-title-link" href="#\/league\/table">Draft League Table<\/a><\/h2>/);
     assert.match(table, /<div class="trow {2}featured qual" data-key="m-3"/);
     assert.match(table, /<div class="trow {2}featured qual" data-key="m-2"/);
     assert.match(bobCy('stats').body, /<h3 class="st-head">Where the points came from<\/h3>/);

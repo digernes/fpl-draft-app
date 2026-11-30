@@ -88,7 +88,10 @@ function heatmapCard() {
       const pts = scoreOf(id, gw);
       if (pts == null) return '<span class="hm-cell">–</span>';
       const top = pts === best[gw];
-      return `<span class="hm-cell h${band(pts)}${top ? ' best' : ''}" data-tip="${first(id)} · GW ${gw}: ${pts}${top ? ' (week’s best)' : ''}">${pts}</span>`;
+      const attrs = `class="hm-cell h${band(pts)}${top ? ' best' : ''}" data-tip="${first(id)} · GW ${gw}: ${pts}${top ? ' (week’s best)' : ''}"`;
+      // Each a link to that gameweek's head-to-head.
+      const m = D.matches.find((x) => x.gw === gw && (x.home === id || x.away === id));
+      return m ? `<a href="${href.match(m)}" ${attrs}>${pts}</a>` : `<span ${attrs}>${pts}</span>`;
     });
     return `<div class="hm-row"><span class="hm-who">${avatar(id)}<span>${first(id)}</span></span>${cells.join('')}<span class="hm-avg">${seasonStat(id)!.avg}</span></div>`;
   });

@@ -278,6 +278,8 @@ export const FplBootstrap = z.object({
       region: z.number().nullish(),
       birth_date: z.string().nullish(),
       team_join_date: z.string().nullish(),
+      /** His price, in tenths of a million. */
+      now_cost: z.number().nullish(),
     }),
   ),
   /** The season and its months, by gameweek. */

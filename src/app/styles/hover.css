@@ -41,6 +41,26 @@
     background: var(--hover);
   }
 
+  .card-title-link:hover {
+    text-decoration: underline;
+  }
+
+  a.hm-cell:hover {
+    box-shadow: inset 0 0 0 2px var(--text);
+  }
+
+  .top3-head:hover .top3-more {
+    background: var(--hover);
+  }
+
+  .top3-back:hover {
+    background: var(--match-hover);
+  }
+
+  .top3-head:hover .card-title {
+    text-decoration: underline;
+  }
+
   .card-footer:hover {
     text-decoration: underline;
   }

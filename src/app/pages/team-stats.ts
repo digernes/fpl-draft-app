@@ -51,7 +51,7 @@ function transfersTile(id: number) {
     'Transfers',
     moves.moves,
     moves.moves ? `${signed(moves.net)} net points` : 'None yet',
-    'Waivers, free agents and trades; net is what came in minus what went out, since each move',
+    'Waivers, free agents and trades; net is what came in minus what went out, while each player in stayed',
   );
 }
 

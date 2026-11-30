@@ -706,6 +706,7 @@ describe('buildLiveData', () => {
     finishedGws: [7],
     live: { 8: { elements: {}, fixtures: [] } },
     boot: { settings: { scoring: { clean_sheets_DEF: 4 } } },
+    elements: new Map(),
   } as unknown as Season;
   const lineups = { 1: { 8: { picks: [5, 6, 7] } } } as unknown as Parameters<typeof buildLiveData>[1];
   const fplNow = () => 2; // FPL's, after the deadline has cut everyone's form
@@ -740,5 +741,20 @@ describe('buildLiveData', () => {
 
   it('falls back to FPL’s own without either', () => {
     assert.deepEqual(fromFpl(null)?.ep, { 5: 2, 6: 2, 7: 2 });
+  });
+
+  it('has the site’s for everyone else whose club plays and might score, for a Premier League match’s lineups', () => {
+    // Club 1 plays club 3: 9 might score and 10 won't; 11's club 2 doesn't play.
+    const playing = {
+      ...season,
+      live: { 8: { elements: {}, fixtures: [{ team_h: 1, team_a: 3 }] } },
+      elements: new Map([9, 10, 11].map((id) => [id, { id, team: id === 11 ? 2 : 1 }])),
+    } as unknown as Season;
+    const parts = () => [80, 1.9, 0.6, 0.4, 0.3, 1.2, -0.3, 0.2, 0, 0.2, -0.1] as XpParts;
+    const live = buildLiveData(playing, lineups, { now: (pid) => (pid === 10 ? 0.02 : 4), fromFpl: false, fplNow, parts }, null);
+    assert.deepEqual(Object.keys(live!.ep).map(Number), [5, 6, 7, 9]);
+    assert.deepEqual(Object.keys(live!.parts!).map(Number), [5, 6, 7, 9]);
+    // FPL's only for the squads, where the setting for them shows.
+    assert.deepEqual(Object.keys(live!.fplEp!).map(Number), [5, 6, 7]);
   });
 });

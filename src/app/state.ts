@@ -53,6 +53,7 @@ export const state = {
   openSquad: null as string | null, // manager whose original squad is expanded
   moves: 'all', // a team's moves, on its Transfers tab: 'all', 'in' or 'out'
   lineupView: 'last', // a team's pitch: 'last' (the latest lineup) or 'all' (the season's best XI)
+  totwGw: 0, // the league's Team of the week: its gameweek, or 0 for the latest
   lineupStat: '', // the pitches' lineup filter: '' (points), 'xp', 'xg', 'xa' or 'xcs'
   due: '', // what the pitches' players still to play show: 'xp' (projected points, and those on the pitch theirs too), 'ko' (kick-off) or '' (projections before a gameweek, kick-offs once it's on)
   squadScope: 'now', // a team's squad: 'now' (the squad) or 'all' (everyone ever owned)

@@ -59,6 +59,7 @@ import {
 } from '../src/build/premier-league.ts';
 import { readSeason } from '../src/build/season.ts';
 import { simulate } from '../src/build/simulation.ts';
+import { buildProjected, buildSquadStats } from '../src/build/squad-stats.ts';
 import {
   buildPointsTable,
   buildResults,
@@ -109,6 +110,14 @@ const model = oddsModel(season, managerIds, scoresByGw);
 priceMatches(matches, model, season.nextGw, previous);
 const simulation = simulate(season, managerIds, matches, overall, model);
 
+const live = buildLiveData(
+  season,
+  lineups,
+  { now: model.expectedNow, fromFpl: model.fromFpl, fplNow: model.fplNow, parts: model.partsNow },
+  previous,
+);
+const projected = buildProjected(season, lineups, live?.ep, previous);
+
 const data: Data = {
   meta: buildMeta(season, LEAGUE_ID, model.hasProjections),
   managers,
@@ -121,15 +130,12 @@ const data: Data = {
   lineups,
   events: buildEvents(season, lineups),
   ...buildUnderlying(season, lineups),
+  projected,
+  squadStats: buildSquadStats(season, lineups, projected),
   plMatches: buildPlMatches(season, formations),
   clubStrength: model.clubStrength,
   flags: deadlineFlags(season, previous),
-  live: buildLiveData(
-    season,
-    lineups,
-    { now: model.expectedNow, fromFpl: model.fromFpl, fplNow: model.fplNow, parts: model.partsNow },
-    previous,
-  ),
+  live,
   topGameweeks,
   worstGameweeks,
   seasonStats,

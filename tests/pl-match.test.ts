@@ -9,7 +9,7 @@ import { setData, setLive, state } from '../src/app/state.ts';
 import type { Data, PlMatch } from '../src/shared/data.ts';
 import type { SlimLive } from '../src/shared/live.ts';
 import { cardTitled, text } from './fixtures/html.ts';
-import { lineup, squads } from './fixtures/league.ts';
+import { lineup, player, squads } from './fixtures/league.ts';
 
 // The stats files never come in: the Player stats cards wait for them.
 Object.assign(globalThis, { fetch: () => new Promise(() => {}) });
@@ -263,6 +263,71 @@ describe('a Premier League match being played', () => {
     // Nobody is the match's best until it's over.
     assert.doesNotMatch(starters, /ptsp top/);
     assert.match(text(cardTitled(view.aside!.html, 'Draft points')), /Ann Saka 7 · bench: Gabriel 1 7 Bob Palmer 2 2/);
+  });
+
+  it('shows where the points of those in a match still to kick off are heading, a named starter’s as a starter’s', () => {
+    // Liverpool v Man City later in GW 3, its lineups out: Salah, a squad player expected 1.1,
+    // and Watkins named to start, Gakpo on the bench.
+    const later: PlMatch = {
+      id: 12,
+      gw: 3,
+      home: 3,
+      away: 4,
+      ko: '2026-08-29T16:30:00Z',
+      formations: [
+        { shape: '4-4-2', lines: [[14], [17]], subs: [20] },
+        { shape: '4-4-2', lines: [], subs: [] },
+      ],
+    };
+    const d = data();
+    d.players[20] = player('Gakpo', 'FWD', 3, 10);
+    d.plMatches = [...d.plMatches!, playing, later];
+    const fixtures = [...feed.fixtures, { id: 12, h: 3, a: 4, started: false, done: false }];
+    d.live = {
+      gw: 3,
+      ...feed,
+      fixtures,
+      ep: { 14: 1.1, 17: 4, 20: 2 },
+      parts: { 14: [28.4, 0.8, 0.07, 0, 0.11, 0.13, -0.08, 0.05, 0, 0.05, -0.05] },
+      cleanSheet: { MID: 1, FWD: 0 },
+    } as Data['live'];
+    setData(d);
+    const slim = { ...feed, fixtures };
+    setLive({ gw: 3, feed: slim, lineups: {}, points: (pid) => slim.elements[pid]?.[0] ?? 0, bonus: () => 0 });
+    const lineups = cardTitled(page(12).body, 'Lineups');
+    const salah = lineups.match(/data-tip="(\d\.\d) projected · named to start\nMan City \(H\)"/);
+    assert.ok(salah && Number(salah[1]) > 2.5, salah?.[1]);
+    assert.match(lineups, /data-tip="4\.0 projected · named to start\nMan City \(H\)"/);
+    assert.match(lineups, /data-tip="1\.0 projected · on the bench\nMan City \(H\)"/);
+    // No Projected chip before kick-off: there's nothing else to show.
+    assert.doesNotMatch(lineups, /data-action="due"/);
+  });
+
+  it('with Projected chosen while it’s on, shows where the points of those on the pitch are heading', () => {
+    const d = data();
+    d.plMatches = [
+      ...d.plMatches!,
+      {
+        ...playing,
+        formations: [
+          { shape: '4-3-3', lines: [[12]], subs: [18, 19] },
+          { shape: '4-4-2', lines: [[13]], subs: [] },
+        ],
+      },
+    ];
+    d.lineups[1][3] = lineup([12], [18]);
+    d.live = { gw: 3, ...feed, ep: { 12: 5.2, 13: 4 } } as Data['live'];
+    setData(d);
+    setLive({ gw: 3, feed, lineups: {}, points: (pid) => feed.elements[pid]?.[0] ?? 0, bonus: () => 0 });
+    assert.match(
+      cardTitled(page(10).body, 'Lineups'),
+      /<button type="button" class="chip" data-action="due" data-value="xp" aria-pressed="false"[^>]*>Projected<\/button>/,
+    );
+    assert.match(cardTitled(page(10).body, 'Lineups'), /<span class="ptsp p2"[^>]*>7<\/span>/);
+    state.due = 'xp';
+    const lineups = cardTitled(page(10).body, 'Lineups');
+    assert.match(lineups, /<span class="ptsp xp live" data-tip="\d+\.\d projected · 7 points so far"/);
+    state.due = '';
   });
 
   it('keeps to data.json for a club playing twice in the gameweek, as the feed can’t split its points', () => {

@@ -35,6 +35,11 @@ describe('router', () => {
     assert.equal(href.pl('players', 14), '#/premier-league/players/14');
     assert.deepEqual(parseRoute(href.pl('team-stats')), { page: 'pl', tab: 'team-stats', gw: undefined });
     assert.deepEqual(parseRoute('#/team/123/squad'), { page: 'team', tab: 'squad', id: 123 });
+    // The Team stats and Player stats tabs take a stat, for its whole table; the others nothing more.
+    assert.deepEqual(parseRoute('#/team/123/stats/goals'), { page: 'team', tab: 'stats', id: 123, arg: 'goals' });
+    assert.deepEqual(parseRoute('#/team/123/player-stats/xg'), { page: 'team', tab: 'player-stats', id: 123, arg: 'xg' });
+    assert.deepEqual(parseRoute('#/team/123/squad/goals'), { page: 'team', tab: 'squad', id: 123 });
+    assert.equal(href.team(5, 'stats', 'goals'), '#/team/5/stats/goals');
     assert.deepEqual(parseRoute('#/match/9/1-2/stats'), { page: 'match', tab: 'stats', gw: 9, home: 1, away: 2 });
     assert.deepEqual(parseRoute('#/transfers'), { page: 'transfers', tab: '' });
     assert.deepEqual(parseRoute('#/player/351'), { page: 'player', tab: '', id: 351 });

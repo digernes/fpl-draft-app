@@ -43,7 +43,7 @@ export function feedRow(item: FeedItem) {
   const pin = player(mv.in);
   const net =
     mv.net != null
-      ? ` · <span data-tip="Points since: ${esc(pin.name)} ${mv.inPts}, ${esc(player(mv.out).name)} ${mv.outPts}">${signed(mv.net)} net</span>`
+      ? ` · <span data-tip="Points while ${esc(pin.name)} stayed: ${esc(pin.name)} ${mv.inPts}, ${esc(player(mv.out).name)} ${mv.outPts}">${signed(mv.net)} net</span>`
       : '';
   return listRow({
     lead: playerPhoto(mv.in),
@@ -124,12 +124,14 @@ function scoreRow(title: string, s: Score | undefined, top = false) {
   return listRow({ lead: avatar(s.id, 32), title, meta: `${first(s.id)} · ${verdict(s)}`, value: s.pts, top });
 }
 
+// The XI player with the most points, once anyone has scored: at the start of a gameweek
+// everyone's on nought, and the first of them would be no star.
 function starRow(gw: number) {
   const star = maxOf(
     D.managers.flatMap((mg) => (lineupFor(mg.id, gw)?.xi ?? []).map((pid) => ({ pid, id: mg.id, pts: gwPoints(pid, gw) }))),
     (x) => x.pts,
   );
-  if (!star) return '';
+  if (!star || star.pts <= 0) return '';
   return listRow({
     lead: playerPhoto(star.pid),
     title: 'Player of the week',

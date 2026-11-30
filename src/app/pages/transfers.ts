@@ -52,7 +52,7 @@ const failedOf = (team: number | null): Deal[] =>
   D.transfers.claims
     .filter((c) => c.outcome !== 'won' && (!team || c.manager === team))
     .map((c) => ({
-      move: { type: 'waiver', manager: c.manager, in: c.in, out: c.out, gw: c.gw, at: '' },
+      move: { type: 'waiver', manager: c.manager, in: c.in, out: c.out, gw: c.gw, at: c.at ?? '', order: c.order },
       ins: [c.in],
       outs: [c.out],
       failed: c,
@@ -118,8 +118,14 @@ function stature() {
 
 export function pageTransfers(): PageView {
   const team = Number(state.logManager) || null;
-  // Each gameweek's failed claims after its moves (the sort keeps the order within one).
-  const all = state.moveFailed === 'show' ? [...dealsOf(team), ...failedOf(team)].sort((a, b) => b.move.gw - a.move.gw) : dealsOf(team);
+  // The failed claims among the moves, the latest first as the moves are: those of a waiver run
+  // in the order it went through them, the last first (older archives' after their gameweek's moves).
+  const all =
+    state.moveFailed === 'show'
+      ? [...dealsOf(team), ...failedOf(team)].sort(
+          (a, b) => b.move.gw - a.move.gw || b.move.at.localeCompare(a.move.at) || (b.move.order ?? 0) - (a.move.order ?? 0),
+        )
+      : dealsOf(team);
   const shown = all.filter(
     ({ move, ins, outs }) =>
       (state.moveType === 'all' || move.type === state.moveType) &&

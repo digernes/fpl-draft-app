@@ -156,6 +156,8 @@ function seasonCard(pid: number, p: Player) {
 const playerLink = (pid: number) => `<a href="${href.player(pid)}">${esc(player(pid)?.name ?? '?')}</a>`;
 const teamLink = (id: number) => `<a href="${href.team(id)}">${first(id)}</a>`;
 const names = (ids: number[]) => ids.map(playerLink).join(', ');
+// Him and the others traded with him, as the other side is listed.
+const withOthers = (name: string, others: number[]) => [name, ...others.map(playerLink)].join(', ');
 
 // A claim that didn't go through: the player it was for had gone to a manager ahead in the
 // waiver order, or it was void.
@@ -174,9 +176,9 @@ function eventText(e: StoryEvent, name: string) {
     case 'dropped':
       return `${teamLink(e.manager)} dropped ${name} for ${e.type === 'free' ? 'free agent ' : ''}${playerLink(e.in)}${e.type === 'waiver' ? ' on waivers' : ''}`;
     case 'traded':
-      return `${teamLink(e.from)} traded ${name} to ${teamLink(e.to)} for ${names(e.for)}`;
+      return `${teamLink(e.from)} traded ${withOthers(name, e.with)} to ${teamLink(e.to)} for ${names(e.for)}`;
     case 'offer':
-      return `${teamLink(e.by)} offered ${e.wanted ? `${names(e.for)} to ${teamLink(e.to)} for ${name}` : `${name} to ${teamLink(e.to)} for ${names(e.for)}`}: ${(TRADE_STATES[e.state] ?? e.state).toLowerCase()}`;
+      return `${teamLink(e.by)} offered ${e.wanted ? `${names(e.for)} to ${teamLink(e.to)} for ${withOthers(name, e.with)}` : `${withOthers(name, e.with)} to ${teamLink(e.to)} for ${names(e.for)}`}: ${(TRADE_STATES[e.state] ?? e.state).toLowerCase()}`;
     // Told by his gameweek's row instead.
     case 'subOn':
     case 'subOff':

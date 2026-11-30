@@ -65,18 +65,19 @@ export function buildPlayers(
   return players;
 }
 
-// Where he's from, when he was born and when he joined his club: only FPL's main game has
+// Where he's from, when he was born, when he joined his club and his price: only FPL's main game has
 // them, by player code.
 function playerDetails({ fplBoot, fplRegions }: Pick<Season, 'fplBoot' | 'fplRegions'>) {
   const regions = new Map((fplRegions ?? []).map((r) => [r.id, [r.name, r.iso_code_short] as [string, string]]));
   const byCode = new Map((fplBoot?.elements ?? []).map((el) => [el.code, el]));
-  return (code: number): Pick<Player, 'born' | 'nation' | 'joined'> => {
+  return (code: number): Pick<Player, 'born' | 'nation' | 'joined' | 'price'> => {
     const el = byCode.get(code);
     const nation = el?.region ? regions.get(el.region) : undefined;
     return {
       ...(el?.birth_date ? { born: el.birth_date } : {}),
       ...(nation ? { nation } : {}),
       ...(el?.team_join_date ? { joined: el.team_join_date } : {}),
+      ...(el?.now_cost ? { price: el.now_cost / 10 } : {}),
     };
   };
 }

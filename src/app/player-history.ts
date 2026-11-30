@@ -37,9 +37,10 @@ export type StoryEvent = { gw: number } & (
    * stayed, `tried` when the manager let him go that gameweek all the same.
    */
   | { kind: 'kept' | 'tried'; manager: number; instead: number; winner: number | null }
-  | { kind: 'traded'; from: number; to: number; for: number[] }
+  /** `with`: the others going the same way as him. */
+  | { kind: 'traded'; from: number; to: number; with: number[]; for: number[] }
   /** A trade for him, or of him, that didn't happen. */
-  | { kind: 'offer'; by: number; to: number; state: string; for: number[]; wanted: boolean }
+  | { kind: 'offer'; by: number; to: number; state: string; with: number[]; for: number[]; wanted: boolean }
   /** Came on for `for` (unknown in older archives). */
   | { kind: 'subOn'; manager: number; for?: number; pts: number }
   | { kind: 'subOff'; manager: number; by: number }
@@ -177,20 +178,21 @@ function tradeEvents(trades: Trade[], pid: number) {
   for (const t of trades) {
     const side = tradeSide(t, pid);
     if (!side) continue;
-    const { from, to, back, wanted } = side;
-    if (t.state === 'p') events.push({ gw: t.gw, kind: 'traded', from, to, for: back });
-    else events.push({ gw: t.gw, kind: 'offer', by: t.offeredBy, to: t.offeredTo, state: t.state, for: back, wanted });
+    const { from, to, along, back, wanted } = side;
+    if (t.state === 'p') events.push({ gw: t.gw, kind: 'traded', from, to, with: along, for: back });
+    else events.push({ gw: t.gw, kind: 'offer', by: t.offeredBy, to: t.offeredTo, state: t.state, with: along, for: back, wanted });
   }
   return events;
 }
 
-// The side of a trade that gives him up, and the players going the other way.
+// The side of a trade that gives him up, the others going with him, and the players going the other way.
 function tradeSide(t: Trade, pid: number) {
   const gives = t.items.map((i) => i.gives);
   const gets = t.items.map((i) => i.gets);
   const wanted = gets.includes(pid);
-  if (gives.includes(pid)) return { from: t.offeredBy, to: t.offeredTo, back: gets, wanted };
-  if (wanted) return { from: t.offeredTo, to: t.offeredBy, back: gives, wanted };
+  const others = (ids: number[]) => ids.filter((id) => id !== pid);
+  if (gives.includes(pid)) return { from: t.offeredBy, to: t.offeredTo, along: others(gives), back: gets, wanted };
+  if (wanted) return { from: t.offeredTo, to: t.offeredBy, along: others(gets), back: gives, wanted };
   return undefined;
 }
 

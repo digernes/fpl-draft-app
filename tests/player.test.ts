@@ -257,6 +257,39 @@ describe('a player’s timeline', () => {
     assert.ok(rows.includes('GW 2 Cy offered Salah to Ann for Saka: rejected'));
   });
 
+  it('names the others traded with him, his side as the other side is', () => {
+    const d = data();
+    d.transfers.trades = [
+      {
+        gw: 3,
+        offeredBy: 1,
+        offeredTo: 2,
+        state: 'p',
+        at: '2026-08-28T10:00:00Z',
+        items: [
+          { gives: 12, gets: 13 },
+          { gives: 18, gets: 15 },
+        ],
+      },
+      {
+        gw: 2,
+        offeredBy: 3,
+        offeredTo: 1,
+        state: 'r',
+        at: '2026-08-21T10:00:00Z',
+        items: [
+          { gives: 14, gets: 12 },
+          { gives: 17, gets: 11 },
+        ],
+      },
+    ];
+    setData(d);
+    const rows = timeline(12);
+    assert.ok(rows.includes('GW 3 Ann traded Saka, Gabriel to Bob for Palmer, Haaland'));
+    assert.ok(rows.includes('GW 2 Cy offered Salah, Watkins to Ann for Saka, Raya : rejected')); // (the space: Raya is a link)
+    assert.ok(timeline(18).includes('GW 3 Ann traded Gabriel, Saka to Bob for Palmer, Haaland'));
+  });
+
   it('tells of the claims for him that didn’t go through, and those to drop him', () => {
     const d = data();
     // In GW 2 Bob's claim for White was void, and Ann's lost to Cy's (which Cy never fielded).

@@ -183,14 +183,16 @@ describe('the Stats tab', () => {
     assert.match(cardTitled(viewStats(), 'Top gameweeks'), /No finished gameweeks yet/);
   });
 
-  it('shades each finished gameweek’s score in the heatmap, the week’s best marked, with each manager’s average', () => {
+  it('shades each finished gameweek’s score in the heatmap, a link to its match, the week’s best marked, with each manager’s average', () => {
     const d = season();
     d.lineups[3][1].pts = 66;
     delete d.lineups[2][2];
     setData(d);
     const html = cardTitled(viewStats(), 'Points per gameweek');
     assert.match(html, /<span>1<\/span><span>2<\/span><span>Avg<\/span>/);
-    assert.match(html, /<span class="hm-cell h4 best" data-tip="Cy · GW 1: 66 \(week’s best\)">66<\/span>/);
+    assert.match(html, /<a href="#\/match\/1\/3-1" class="hm-cell h4 best" data-tip="Cy · GW 1: 66 \(week’s best\)">66<\/a>/);
+    // Each score a link to its head-to-head, but for Ann's in GW 2, which has none here.
+    assert.match(html, /<a href="#\/match\/1\/1-2" class="hm-cell h0" data-tip="Ann · GW 1: 12">12<\/a>/);
     assert.match(html, /<span class="hm-cell h0" data-tip="Ann · GW 2: 9">9<\/span>/);
     assert.match(html, /<span class="hm-cell">–<\/span>/); // Bob had no lineup in GW 2
     assert.deepEqual(

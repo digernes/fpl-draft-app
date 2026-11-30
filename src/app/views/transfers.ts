@@ -55,7 +55,7 @@ function transferTableCard() {
     {
       label: 'Net',
       w: '44px',
-      tip: 'Points by players in minus players out, since each move',
+      tip: 'Points by players in minus players out, while each player in stayed in the squad',
       cell: (r) => (r.moves ? signed(r.net) : '–'),
     },
     {
@@ -120,7 +120,7 @@ function bestPickupsCard() {
   );
   return card({
     title: 'Best pickups',
-    sub: 'Points since, minus the player dropped',
+    sub: 'Points while he stayed, minus the player dropped’s',
     body: rows.length ? `<div class="list">${rows.join('')}</div>` : empty('Nothing scored yet'),
   });
 }

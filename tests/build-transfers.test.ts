@@ -56,7 +56,7 @@ describe('transfers', () => {
     assert.equal(trade.at, '2026-08-20T12:00:00Z');
   });
 
-  it('scores each move on the points of the players in and out since, and those the player in scored in the XI', () => {
+  it('scores each move on the points of the players in and out since, while the player in stays, and those he scored in the XI', () => {
     const lineup = (gw: number) => buildLineups(season, buildMatches(season, buildManagers(season).entryByLeagueEntry))[101][gw];
     const trade = transfers.moves[2];
     assert.equal(trade.inPts, since(59, 2));
@@ -70,6 +70,18 @@ describe('transfers', () => {
     assert.equal(transfers.moves[0].net, undefined); // nothing finished since
   });
 
+  it('scores a move only while the player in stayed, the regrets still on all the dropped player has scored since', () => {
+    // 101 lets 63 go again in GW 2, for free agent 61, after the waiver run that brought him in.
+    const runs = Date.parse(season.events.find((e) => e.id === 2)!.waivers_time!);
+    const free: Transaction = { ...claim(101, 61, 63, 2, 'a', 0), kind: 'f', added: new Date(runs + 36e5).toISOString() };
+    const { transfers: t } = transfersOf([free]);
+    const waiver = t.moves.find((mv) => mv.type === 'waiver')!;
+    assert.deepEqual([waiver.inPts, waiver.outPts, waiver.net, waiver.banked], [0, 0, 0, 0]);
+    const again = t.moves.find((mv) => mv.type === 'free' && mv.in === 61)!;
+    assert.deepEqual([again.inPts, again.outPts], [since(61, 2), since(63, 2)]);
+    assert.equal(t.regrets.find((mv) => mv.out === 12)?.outPts, since(12, 2));
+  });
+
   it('sorts out each waiver claim as won, lost to another manager, or void', () => {
     assert.deepEqual(
       transfers.claims.map((c) => [c.manager, c.in, c.outcome, c.winner, c.priority]),
@@ -79,6 +91,13 @@ describe('transfers', () => {
         [104, 62, 'void', null, 3],
       ],
     );
+  });
+
+  it('dates each claim by its waiver run, with its place in it, as the moves it made', () => {
+    const waiver = transfers.moves.find((mv) => mv.type === 'waiver')!;
+    const won = transfers.claims.find((c) => c.outcome === 'won')!;
+    assert.deepEqual([won.at, won.order], [waiver.at, waiver.order]);
+    assert.ok(transfers.claims.every((c) => c.at === season.events.find((e) => e.id === c.gw)?.waivers_time));
   });
 
   it('calls a claim void when the player went to the manager’s own earlier claim', () => {

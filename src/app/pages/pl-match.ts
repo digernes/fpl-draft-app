@@ -7,12 +7,14 @@
 // under the Facts tab alone).
 
 import type { PlLine, PlMatch, PlMoment } from '../../shared/data.ts';
-import type { PlayerEvents } from '../../shared/live.ts';
+import { playerState, type PlayerEvents } from '../../shared/live.ts';
 import { withFplAssists } from '../../shared/match-stats.ts';
-import { avatar, bestOf, card, crest, empty, listRow, ptsPill, roundCard, xpPill, type RoundRow } from '../components.ts';
+import { avatar, bestOf, card, chip, crest, empty, listRow, ptsPill, roundCard, xpPill, type RoundRow } from '../components.ts';
 import { esc, fmtShortDay, fmtTime, fmtWeekday, plural, sum } from '../format.ts';
 import { ballSvg, cardSvg, chevronSvg, missSvg, premierLeagueSvg } from '../icons.ts';
 import { club, first, gwInfo, lineupFor, nextParts, nextXp, player } from '../lookups.ts';
+import { dueShows } from '../lineup-filters.ts';
+import { pitchPill, roundPill } from '../match-lineups.ts';
 import { projectedPill } from '../match-odds.ts';
 import { statusDot } from '../matches.ts';
 import { matchPitch, playerColumns, type PitchPlayer, type PitchSide } from '../pitch.ts';
@@ -204,19 +206,31 @@ function lineupCard(m: PlMatch, sides: [Line[], Line[]] | null) {
   // A player's points here are this match's, so only one with no other match this gameweek has his projection in their tip.
   const doubles = new Set(gwInfo(m.gw)?.doubles ?? []);
   const once = (pid: number) => !doubles.has(player(pid)?.club);
+  // In the gameweek being played, as on a head-to-head's pitch: before kick-off where each one's
+  // points are heading, a starter's as a starter's once the lineups are out, and while it's on,
+  // with Projected chosen, those of the players on the pitch.
+  const playing = live?.gw === m.gw ? live.feed : null;
+  const projection = (pid: number) => {
+    if (!playing || !once(pid)) return undefined;
+    const now = playerState(playing, pid, player(pid)?.club);
+    if (now.state === 'due') return roundPill(pid, m.gw, now);
+    return now.state === 'live' && now.on && dueShows(m.gw) === 'xp' ? pitchPill(pid, m.gw, now, top.has(pid), 'xp') : undefined;
+  };
   const onPitch = (pid: number): PitchPlayer => {
     const l = lineOf.get(pid);
     return {
       pid,
-      badge: l
-        ? ptsPill(l.pts, l.events?.bonus ?? 0, {
-            top: top.has(pid),
-            ...(once(pid) ? projectedPill(pid, m.gw) : {}),
-            from: pointsRows(pointsFrom(pid, m.gw, m.id)),
-          })
-        : ahead
-          ? xpPill(nextXp(pid), nextParts(pid))
-          : '',
+      badge:
+        projection(pid) ??
+        (l
+          ? ptsPill(l.pts, l.events?.bonus ?? 0, {
+              top: top.has(pid),
+              ...(once(pid) ? projectedPill(pid, m.gw) : {}),
+              from: pointsRows(pointsFrom(pid, m.gw, m.id)),
+            })
+          : ahead
+            ? xpPill(nextXp(pid), nextParts(pid))
+            : ''),
       events: l?.events,
       owner: ownerOf(pid, m.gw) ?? null,
       benched: m.gw <= D.meta.currentGw ? benched(pid, m.gw) : undefined,
@@ -241,7 +255,15 @@ function lineupCard(m: PlMatch, sides: [Line[], Line[]] | null) {
     const subs = m.formations.map((f) =>
       [...f.subs].sort((a, b) => (lineOf.get(b)?.min ?? -1) - (lineOf.get(a)?.min ?? -1)).map(onPitch),
     ) as [PitchPlayer[], PitchPlayer[]];
-    return card({ title: 'Lineups', body: matchPitch(side(0, m.home), side(1, m.away), subs, 'Substitutes'), cls: 'lineup-card' });
+    // Projected, while the match is on, as over a head-to-head's lineups.
+    const shown = dueShows(m.gw) === 'xp';
+    const chosen = playing && plState(m).state === 'live' ? chip('Projected', 'due', shown ? 'ko' : 'xp', shown) : '';
+    return card({
+      title: 'Lineups',
+      action: chosen,
+      body: matchPitch(side(0, m.home), side(1, m.away), subs, 'Substitutes'),
+      cls: 'lineup-card',
+    });
   }
   if (!sides) return '';
   const order = { GKP: 0, DEF: 1, MID: 2, FWD: 3 };

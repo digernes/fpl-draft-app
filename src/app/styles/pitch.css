@@ -332,3 +332,18 @@
   max-width: 520px;
   margin: 0 auto;
 }
+
+/* The league's Team of the week: its gameweek's arrows, and its points, formation and whose squads it came from over the pitch. */
+.totw-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.totw-sub {
+  padding: 12px 16px;
+  color: var(--text-2);
+  font-size: 13px;
+}
