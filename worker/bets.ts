@@ -11,10 +11,17 @@
 //   POST /bets/bet     Slip                 → { bet, me }     or 409 { error, prices? }
 //   GET  /bets/board                        → Board           the leaderboard, everyone's bets once their deadline
 //                                                              has passed, and how many bets each open gameweek has
+//   POST /bets/pin     {"pin"}              → Me              a new PIN, signed in: the account's other devices signed out
+//   POST /bets/reset-code {"name"}          → { code, until } for the league's admin alone (Authorization: Bearer
+//                                                              <BETS_ADMIN_KEY>): a one-time code to set a new PIN with
+//   POST /bets/reset   {"name", "code", "pin"} → { token, me } a new PIN with that code, every device signed out
 //
 // The account's own calls carry `Authorization: Bearer <token>`. An account is a name, which
 // everyone sees on the leaderboard, and a six-digit PIN, of which only a salted PBKDF2 hash
 // is kept; a token is kept as its SHA-256. Five wrong PINs lock a name for a quarter of an hour.
+// There's no email to send a reset to: a forgotten PIN is changed on a device still signed in, or
+// set again with a reset code the admin makes for that name and passes on (scripts/reset-code.ts),
+// which works once, for a day, is kept as its SHA-256, and counts wrong tries as PINs do.
 
 import {
   ALLOWANCE,
@@ -44,6 +51,8 @@ export interface BetsEnv {
   BETS?: DurableObjectNamespace;
   /** The deployed site, whose data.json has the matches, their odds and their results. */
   SITE_URL?: string;
+  /** The league admin's key for reset codes, a secret (npx wrangler secret put BETS_ADMIN_KEY); without it there are none. */
+  BETS_ADMIN_KEY?: string;
 }
 
 const MAX_BODY = 300; // bytes: a bet is about 80
@@ -53,7 +62,9 @@ const LOCK_MS = 15 * 60 * 1000;
 const SIGNUPS_AN_HOUR = 30; // far beyond this league's visitors, and it bounds what a script can do
 const SESSIONS = 10; // devices an account stays signed in on
 const FEED = 60;
-const ROUTES = /^\/bets\/(signup|login|logout|me|team|bet|board)$/;
+const ROUTES = /^\/bets\/(signup|login|logout|me|team|bet|board|pin|reset-code|reset)$/;
+const RESET_MS = 24 * 3600_000; // a reset code's life
+const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // none to mistake for another
 
 /** The relay's side: checks the address and the size, and hands the request to the book. */
 export async function betsRoute(request: Request, env: BetsEnv, path: string, cors: Record<string, string>): Promise<Response> {
@@ -119,6 +130,19 @@ function toBet(r: BetRow): Bet {
   };
 }
 
+/** One string field of a JSON body, or null. */
+function field(text: string, key: string): string | null {
+  try {
+    const value = (JSON.parse(text) as Record<string, unknown>)[key];
+    return typeof value === 'string' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+// A reset code as it's checked: its letters and digits alone, in capitals, however it was typed.
+const plainCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
 function parseCredentials(text: string | undefined): { name: string; pin: string } | null {
   try {
     const { name, pin } = JSON.parse(text ?? '') as Record<string, unknown>;
@@ -149,7 +173,7 @@ function parseSlip(text: string | undefined): Slip | null {
 const BET_COLUMNS =
   'bets.id, users.name, season, gw, home, away, pick, stake, price, at, live_home, live_away, result, payout FROM bets JOIN users ON users.id = bets.user';
 
-/** The book: its storage is three tables, users, sessions and bets. */
+/** The book: its storage is four tables, users, sessions, bets and the reset codes waiting to be used. */
 export class Book {
   sql: SqlStorage;
   env: BetsEnv;
@@ -169,6 +193,7 @@ export class Book {
       'CREATE TABLE IF NOT EXISTS bets (id INTEGER PRIMARY KEY, user INTEGER NOT NULL, season TEXT NOT NULL, gw INTEGER NOT NULL, home INTEGER NOT NULL, away INTEGER NOT NULL, pick INTEGER NOT NULL, stake INTEGER NOT NULL, price REAL NOT NULL, at INTEGER NOT NULL, live_home INTEGER, live_away INTEGER, result INTEGER, payout INTEGER, settled INTEGER)',
     );
     this.sql.exec('CREATE INDEX IF NOT EXISTS bets_by_user ON bets (user, season, gw)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS resets (user INTEGER PRIMARY KEY, hash TEXT NOT NULL, until INTEGER NOT NULL)');
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -177,6 +202,8 @@ export class Book {
     if (route === 'signup' && body !== undefined) return this.signup(body);
     if (route === 'login' && body !== undefined) return this.login(body);
     if (route === 'board') return Response.json(await this.board());
+    if (route === 'reset-code' && body !== undefined) return this.resetCode(request, body);
+    if (route === 'reset' && body !== undefined) return this.reset(body);
     const user = await this.userOf(request);
     if (!user) return fail(401, 'Sign in first');
     if (route === 'logout' && body !== undefined) {
@@ -188,6 +215,7 @@ export class Book {
       return Response.json(this.me(user));
     }
     if (route === 'team' && body !== undefined) return this.team(user, body);
+    if (route === 'pin' && body !== undefined) return this.changePin(user, request, body);
     if (route === 'bet' && body !== undefined) return this.bet(user, body);
     return fail(404, 'Not found');
   }
@@ -270,6 +298,63 @@ export class Book {
       return fail(401, 'Wrong name or PIN');
     }
     this.sql.exec('UPDATE users SET fails = 0, locked = 0 WHERE id = ?', user.id);
+    return this.session(Number(user.id));
+  }
+
+  // A new PIN from a device signed in, which stays signed in; the account's others are signed out.
+  private async changePin(user: number, request: Request, body: string): Promise<Response> {
+    const pin = field(body, 'pin');
+    if (!pin || !PIN.test(pin)) return fail(400, 'A PIN is six digits');
+    await this.setPin(user, pin);
+    this.sql.exec('DELETE FROM sessions WHERE user = ? AND token != ?', user, await sha256(this.bearer(request)!));
+    return Response.json(this.me(user));
+  }
+
+  private async setPin(user: number, pin: string) {
+    const salt = random(16);
+    const hash = await pinHash(pin, salt);
+    this.sql.exec('UPDATE users SET salt = ?, hash = ?, fails = 0, locked = 0 WHERE id = ?', salt, hash, user);
+    this.sql.exec('DELETE FROM resets WHERE user = ?', user);
+  }
+
+  // A one-time code to set a name's PIN again with, for the admin alone: it works for a day, in place of any before it.
+  private async resetCode(request: Request, body: string): Promise<Response> {
+    const key = this.env.BETS_ADMIN_KEY;
+    if (!key) return fail(404, 'Not found');
+    const given = request.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1] ?? '';
+    if (!same(await sha256(given), await sha256(key))) return fail(403, 'Not allowed');
+    const name = field(body, 'name');
+    const user = name && this.sql.exec<Row>('SELECT id, name FROM users WHERE key = ?', name.toLowerCase()).toArray()[0];
+    if (!user) return fail(404, 'No such name');
+    const letters = crypto.getRandomValues(new Uint8Array(8));
+    const code = Array.from(letters, (b, i) => (i === 4 ? '-' : '') + CODE_LETTERS[b % CODE_LETTERS.length]).join('');
+    const until = this.now() + RESET_MS;
+    this.sql.exec('INSERT OR REPLACE INTO resets (user, hash, until) VALUES (?, ?, ?)', user.id, await sha256(plainCode(code)), until);
+    return Response.json({ name: user.name, code, until });
+  }
+
+  // A new PIN with a reset code: wrong codes count as wrong PINs do, and every device is signed out.
+  private async reset(body: string): Promise<Response> {
+    const [name, code, pin] = [field(body, 'name'), field(body, 'code'), field(body, 'pin')];
+    if (!pin || !PIN.test(pin)) return fail(400, 'A PIN is six digits');
+    const user = name && this.sql.exec<Row>('SELECT id, fails, locked FROM users WHERE key = ?', name.trim().toLowerCase()).toArray()[0];
+    if (!user || !code) return fail(401, 'Wrong name or reset code');
+    const now = this.now();
+    if (Number(user.locked) > now)
+      return fail(429, `Too many wrong tries: try again in ${Math.ceil((Number(user.locked) - now) / 60_000)} minutes`);
+    const waiting = this.sql.exec<Row>('SELECT hash, until FROM resets WHERE user = ?', user.id).toArray()[0];
+    const right = waiting && Number(waiting.until) > now && same(await sha256(plainCode(code)), String(waiting.hash));
+    if (!right) {
+      const fails = Number(user.fails) + 1;
+      if (fails >= TRIES) this.sql.exec('UPDATE users SET fails = 0, locked = ? WHERE id = ?', now + LOCK_MS, user.id);
+      else this.sql.exec('UPDATE users SET fails = ? WHERE id = ?', fails, user.id);
+      return fail(
+        401,
+        waiting && Number(waiting.until) <= now ? 'That reset code has run out: ask for a new one' : 'Wrong name or reset code',
+      );
+    }
+    await this.setPin(Number(user.id), pin);
+    this.sql.exec('DELETE FROM sessions WHERE user = ?', user.id);
     return this.session(Number(user.id));
   }
 

@@ -81,6 +81,81 @@ beforeEach(() => {
 });
 afterEach(() => mock.restoreAll());
 
+describe('a forgotten PIN', () => {
+  const ADMIN = 'a-long-admin-key';
+  const asAdmin = async (body: object, key = ADMIN) => {
+    const res = await worker.fetch(
+      new Request('https://relay.example/bets/reset-code', {
+        method: 'POST',
+        body: JSON.stringify(body),
+        headers: { Authorization: `Bearer ${key}` },
+      }),
+      env,
+      { waitUntil() {} },
+    );
+    return { status: res.status, body: (await res.json()) as { name?: string; code?: string; until?: number; error?: string } };
+  };
+  beforeEach(() => Object.assign(env, { BETS_ADMIN_KEY: ADMIN }));
+  afterEach(() => delete (env as { BETS_ADMIN_KEY?: string }).BETS_ADMIN_KEY);
+
+  it('is changed on a device still signed in, without the old one, the other devices signed out', async () => {
+    const { token: phone } = await signup('Ola', '123456');
+    const { body } = await call('/bets/login', { name: 'Ola', pin: '123456' });
+    const laptop = String(body.token);
+    assert.deepEqual(await call('/bets/pin', { pin: '12' }, phone), { status: 400, body: { error: 'A PIN is six digits' } });
+    assert.equal((await call('/bets/pin', { pin: '654321' })).status, 401);
+    const changed = await call('/bets/pin', { pin: '654321' }, phone);
+    assert.equal(changed.status, 200);
+    assert.equal(changed.body.name, 'Ola');
+    assert.equal((await call('/bets/me', undefined, phone)).status, 200);
+    assert.equal((await call('/bets/me', undefined, laptop)).status, 401);
+    assert.equal((await call('/bets/login', { name: 'Ola', pin: '123456' })).status, 401);
+    assert.equal((await call('/bets/login', { name: 'Ola', pin: '654321' })).status, 200);
+  });
+
+  it('makes reset codes for the admin alone, and only for a name there is', async () => {
+    await signup('Ola');
+    assert.deepEqual(await asAdmin({ name: 'Ola' }, 'a-guess'), { status: 403, body: { error: 'Not allowed' } });
+    assert.deepEqual(await asAdmin({ name: 'Nobody' }), { status: 404, body: { error: 'No such name' } });
+    const { status, body } = await asAdmin({ name: 'ola' });
+    assert.equal(status, 200);
+    assert.equal(body.name, 'Ola');
+    assert.match(body.code!, /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    assert.equal(body.until, BEFORE + 24 * 3600_000);
+    delete (env as { BETS_ADMIN_KEY?: string }).BETS_ADMIN_KEY;
+    assert.equal((await asAdmin({ name: 'Ola' })).status, 404); // none without the key set
+  });
+
+  it('sets a new PIN with a reset code, however it’s typed, once, and signs every device out', async () => {
+    const { token } = await signup('Ola', '123456');
+    const { code } = (await asAdmin({ name: 'Ola' })).body;
+    const typed = code!.toLowerCase().replace('-', ' ');
+    const reset = await call('/bets/reset', { name: 'Ola', code: typed, pin: '777777' });
+    assert.equal(reset.status, 200);
+    assert.equal((reset.body.me as Me).name, 'Ola');
+    assert.equal((await call('/bets/me', undefined, token)).status, 401);
+    assert.equal((await call('/bets/me', undefined, String(reset.body.token))).status, 200);
+    assert.equal((await call('/bets/login', { name: 'Ola', pin: '777777' })).status, 200);
+    assert.deepEqual(await call('/bets/reset', { name: 'Ola', code, pin: '888888' }), {
+      status: 401,
+      body: { error: 'Wrong name or reset code' },
+    });
+  });
+
+  it('counts wrong codes as wrong PINs, and lets a code run out after a day', async () => {
+    await signup('Ola', '123456');
+    const { code } = (await asAdmin({ name: 'Ola' })).body;
+    for (let i = 0; i < 5; i++) assert.equal((await call('/bets/reset', { name: 'Ola', code: 'AAAA-AAAA', pin: '777777' })).status, 401);
+    assert.equal((await call('/bets/reset', { name: 'Ola', code, pin: '777777' })).status, 429);
+    clock += 24 * 3600_000;
+    assert.deepEqual(await call('/bets/reset', { name: 'Ola', code, pin: '777777' }), {
+      status: 401,
+      body: { error: 'That reset code has run out: ask for a new one' },
+    });
+    assert.equal((await call('/bets/login', { name: 'Ola', pin: '123456' })).status, 200); // the PIN as it was
+  });
+});
+
 describe('the book’s accounts', () => {
   it('signs up a name and a PIN, keeping only a salted hash of the PIN', async () => {
     const { token, me } = await signup();

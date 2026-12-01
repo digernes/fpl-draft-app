@@ -15,6 +15,7 @@ npm run coverage                  # the tests, with how much of each file they r
 npm run snapshot                  # every page, the data build and the backtest, against main: did anything change?
 npm run extension -- --dev        # build the companion extension into extension/dist/, for the dev server too
 npm run extension -- --release    # the companion's zips for the Chrome Web Store and Firefox Add-ons, in extension/release/
+BETS_ADMIN_KEY=… node scripts/reset-code.ts <name>  # a one-time code to reset a betting account's forgotten PIN
 node scripts/fake-live.ts         # fake a gameweek in progress (see Live mode); --restore undoes it
 node src/model/backtest.ts        # how the expected-points model would have done this season (reads .cache)
 node scripts/live-odds-check.ts   # how the live odds would have called this season's head-to-heads, skewed against normal (reads .cache)
@@ -88,7 +89,7 @@ While a gameweek is being played the page polls the relay (`LIVE_URL` in `state.
 ## Rules
 
 - The repo and the site are public. Requests carry no custom or identifying User-Agent (GitHub's API insists on one, so the timer sends the generic `cloudflare-worker`), and managers appear by first name only.
-- No secrets in the repo. The timer's GitHub token is the Cloudflare secret `GITHUB_TOKEN`: never print it, list it or ask for it.
+- No secrets in the repo. The timer's GitHub token is the Cloudflare secret `GITHUB_TOKEN`, and the key for PIN reset codes `BETS_ADMIN_KEY`: never print them, list them or ask for them.
 - data.json isn't committed; only finished-season archives in `public/seasons/` are, by the workflow, with their summaries for the next season's model (`public/seasons/model/`).
 - Pushing `main` deploys, so work on a branch, and merge and push only when asked. Keep commits few: a chat's changes land on `main` as one commit, related or not (`git merge --squash`), with no merge commit.
 - Keep README.md's "What's on it" and "How the numbers are made" in step with what changes.

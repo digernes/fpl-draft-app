@@ -26,7 +26,12 @@ describe('the Account page, signed out', () => {
   it('asks a visitor to sign up, with what the name and the PIN are for', () => {
     const html = cardTitled(body(), 'Create an account');
     assert.ok(text(html).includes('Name Everyone sees it on the betting leaderboard'), text(html));
-    assert.ok(text(html).includes('It can’t be reset, so keep it somewhere safe'));
+    assert.ok(
+      text(html).includes(
+        'Forget it, and you change it on a device you’re still signed in on, or with a reset code from the league’s admin',
+      ),
+    );
+    assert.doesNotMatch(html, /Forgot your PIN/); // that's for signing in
     assert.match(html, /autocomplete="new-password"/);
     assert.match(html, />Create account</);
     assert.ok(text(cardTitled(body(), 'What it’s for')).includes('The team you follow, on every device you sign in on.'));
@@ -38,6 +43,28 @@ describe('the Account page, signed out', () => {
     assert.ok(text(html).includes('With the name and PIN you signed up with'));
     assert.match(html, /autocomplete="current-password"/);
     assert.ok(!text(html).includes('Everyone sees it'));
+  });
+
+  it('sets a new PIN with a reset code from the admin, from Forgot your PIN? under signing in', async () => {
+    act('bet-mode', 'signin');
+    assert.match(cardTitled(body(), 'Sign in'), /data-action="bet-mode" data-value="reset">Forgot your PIN\?</);
+    act('bet-mode', 'reset');
+    const html = cardTitled(body(), 'Forgot your PIN?');
+    assert.match(
+      text(html),
+      /Still signed in on another device.*ask the league’s admin for a reset code.*Type your name, the code and a new PIN/s,
+    );
+    act('bet-name', 'Ola');
+    act('bet-pin', '777777');
+    act('bet-enter');
+    assert.equal(betting.formNote, 'Type the reset code you were given');
+    relay({ '/bets/reset': [200, { token: 'b'.repeat(64), me: me() }] });
+    act('bet-code', ' abcd-2345 ');
+    act('bet-enter');
+    await settle();
+    assert.deepEqual(asked[0], { path: '/bets/reset', body: { name: 'Ola', code: 'abcd-2345', pin: '777777' }, auth: null });
+    assert.equal(betting.token, 'b'.repeat(64));
+    assert.equal(betting.code, '');
   });
 
   it('checks the name and PIN before asking the relay', () => {
@@ -76,6 +103,21 @@ describe('the Account page, signed in', () => {
     assert.equal(pageAccount().header!.title, 'Ola');
     assert.ok(text(cardTitled(body(), 'Betting')).includes('1,000 left in GW 4'));
     assert.match(cardTitled(body(), 'This device'), /data-action="bet-signout">Sign out</);
+  });
+
+  it('changes the PIN on a device signed in, without the old one', async () => {
+    Object.assign(betting, { token: 'a'.repeat(64), me: me(), meAt: Date.now() });
+    assert.match(text(cardTitled(body(), 'Your PIN')), /Change it here, even if you’ve forgotten it/);
+    act('bet-new-pin', '12');
+    act('bet-change-pin');
+    assert.deepEqual(betting.pinNote, { text: 'A PIN is six digits', ok: false });
+    relay({ '/bets/pin': [200, me()] });
+    act('bet-new-pin', '654321');
+    act('bet-change-pin');
+    await settle();
+    assert.deepEqual(asked[0], { path: '/bets/pin', body: { pin: '654321' }, auth: `Bearer ${'a'.repeat(64)}` });
+    assert.match(text(cardTitled(body(), 'Your PIN')), /PIN changed\. Any other devices are signed out/);
+    assert.equal(betting.newPin, '');
   });
 
   it('lists the league’s teams to follow, the one followed first', () => {

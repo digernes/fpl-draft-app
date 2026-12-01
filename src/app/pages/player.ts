@@ -66,7 +66,7 @@ export function pagePlayer(route: Route): PageView {
       cls: `player-header m${mgr(p.owner) ? slotOf(p.owner!) : 0}`,
     },
     body: `${news}<div class="cols">
-      <div class="col">${seasonCard(pid, p)}${pastSeasonsCard(p)}${timelineCard(pid, p, h)}</div>
+      <div class="col">${seasonCard(pid, p)}${timelineCard(pid, p, h)}${pastSeasonsCard(p)}</div>
       <div class="col">${fplPlayerCard(pid)}${ownersCard(h)}${draftCard(h)}${nextCard(pid, p)}${similarCard(pid, p)}</div>
     </div>`,
   };

@@ -34,11 +34,15 @@ export const betting = {
   offline: false,
   /** Whether the account's followed team has been taken up on this visit (adopt). */
   teamTaken: false,
-  /** The sign-in form: signing up or in, its fields, kept as they're typed for the page's redraws, and what came of it. */
-  mode: 'signup' as 'signup' | 'signin',
+  /** The sign-in form: signing up or in, or setting a new PIN with a reset code; its fields, kept as they're typed for the page's redraws, and what came of it. */
+  mode: 'signup' as 'signup' | 'signin' | 'reset',
   name: '',
   pin: '',
+  code: '',
   formNote: null as string | null,
+  /** A new PIN for the account signed in here, as it's typed, and what came of changing it. */
+  newPin: '',
+  pinNote: null as { text: string; ok: boolean } | null,
   slip: null as SlipPick | null,
   stake: '',
   busy: false,
@@ -138,22 +142,45 @@ export function slipPrice(s: SlipPick): number | null {
 
 onAction('bet-name', (value) => (betting.name = value));
 onAction('bet-pin', (value) => (betting.pin = value));
+onAction('bet-code', (value) => (betting.code = value));
+onAction('bet-new-pin', (value) => (betting.newPin = value));
+
+// Signed in here: a new PIN, without the old one (the device is proof enough), the account's other devices signed out.
+onAction('bet-change-pin', async () => {
+  if (!PIN.test(betting.newPin)) betting.pinNote = { text: 'A PIN is six digits', ok: false };
+  else {
+    [betting.busy, betting.pinNote] = [true, null];
+    renderView();
+    const a = await ask('/bets/pin', { pin: betting.newPin });
+    betting.busy = false;
+    if (a.status === 200) {
+      betting.me = a.body as unknown as Me;
+      betting.newPin = '';
+      betting.pinNote = { text: 'PIN changed. Any other devices are signed out: sign in there with the new one.', ok: true };
+    } else betting.pinNote = { text: errorOf(a), ok: false };
+  }
+  renderView();
+});
 
 async function enter() {
   const name = betting.name.trim();
   if (!NAME.test(name)) betting.formNote = `A name is ${NAME_RULE}`;
-  else if (!PIN.test(betting.pin)) betting.formNote = 'A PIN is six digits';
+  else if (betting.mode === 'reset' && !betting.code.trim()) betting.formNote = 'Type the reset code you were given';
+  else if (!PIN.test(betting.pin)) betting.formNote = betting.mode === 'reset' ? 'A new PIN is six digits' : 'A PIN is six digits';
   else {
     [betting.busy, betting.formNote] = [true, null];
     renderView();
-    const a = await ask(betting.mode === 'signup' ? '/bets/signup' : '/bets/login', { name, pin: betting.pin });
+    const a =
+      betting.mode === 'reset'
+        ? await ask('/bets/reset', { name, code: betting.code.trim(), pin: betting.pin })
+        : await ask(betting.mode === 'signup' ? '/bets/signup' : '/bets/login', { name, pin: betting.pin });
     betting.busy = false;
     if (a.status === 200) {
       betting.token = String(a.body.token);
       store.set(TOKEN, betting.token);
       betting.me = a.body.me as Me;
       betting.meAt = Date.now();
-      betting.pin = '';
+      [betting.pin, betting.code] = ['', ''];
       betting.teamTaken = false;
       adopt(betting.me);
     } else betting.formNote = errorOf(a);
@@ -162,7 +189,7 @@ async function enter() {
 }
 
 onAction('bet-mode', (value) => {
-  [betting.mode, betting.formNote] = [value === 'signin' ? 'signin' : 'signup', null];
+  [betting.mode, betting.formNote] = [value === 'signin' || value === 'reset' ? value : 'signup', null];
   renderView();
 });
 onAction('bet-enter', () => void enter());

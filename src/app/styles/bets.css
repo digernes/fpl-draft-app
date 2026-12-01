@@ -427,3 +427,16 @@
 .bet-leader {
   font-weight: 500;
 }
+
+/* Forgot your PIN?, and back to signing in: a quiet link under the form. */
+.bet-forgot {
+  justify-self: center;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}

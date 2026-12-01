@@ -26,6 +26,7 @@ name = "IN_PLAY"
 class_name = "InPlay"
 
 # Fake-money betting's accounts and bets: one Durable Object, the book (bets.ts), SQLite-backed.
+# Reset codes for a forgotten PIN need the admin's key, a secret: npx wrangler secret put BETS_ADMIN_KEY
 [[durable_objects.bindings]]
 name = "BETS"
 class_name = "Book"

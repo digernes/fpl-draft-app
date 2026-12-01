@@ -32,12 +32,13 @@ export function pageAccount(): PageView {
         ? `<div class="cols"><div class="col">${formCard()}</div><div class="col">${fplAccountCard()}${whyCard()}</div></div>`
         : !me
           ? card({ title: 'Account', body: empty('Loading…') })
-          : `<div class="cols"><div class="col">${teamCard()}</div><div class="col">${fplAccountCard()}${bettingCard()}${signOutCard()}</div></div>`,
+          : `<div class="cols"><div class="col">${teamCard()}</div><div class="col">${fplAccountCard()}${bettingCard()}${pinCard()}${signOutCard()}</div></div>`,
   };
 }
 
 // Signing up, or in on another device: one form, switched between the two.
 function formCard() {
+  if (betting.mode === 'reset') return resetCard();
   const up = betting.mode === 'signup';
   const field = (id: string, label: string, hint: string, attrs: string) =>
     `<label class="bet-field" for="${id}"><span class="bet-label">${label}</span><input id="${id}" ${attrs}><span class="bet-help">${hint}</span></label>`;
@@ -63,11 +64,56 @@ function formCard() {
       ${field(
         'bet-pin',
         'PIN',
-        up ? 'Six digits, to sign in with on your phone and your computer. It can’t be reset, so keep it somewhere safe.' : '',
+        up
+          ? 'Six digits, to sign in with on your phone and your computer. Forget it, and you change it on a device you’re still signed in on, or with a reset code from the league’s admin.'
+          : '',
         `data-action="bet-pin" value="${esc(betting.pin)}" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]*" autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="••••••"`,
       )}
       <button type="submit" class="bet-button primary" data-action="bet-enter"${busy}>${up ? 'Create account' : 'Sign in'}</button>
       ${betting.formNote ? `<p class="bet-note" role="alert">${esc(betting.formNote)}</p>` : ''}
+      ${up ? '' : '<button type="button" class="bet-forgot" data-action="bet-mode" data-value="reset">Forgot your PIN?</button>'}
+    </form>`,
+  });
+}
+
+// A forgotten PIN: set again with a reset code from the league's admin, or changed on a device still signed in.
+function resetCard() {
+  const busy = betting.busy ? ' disabled' : '';
+  return card({
+    title: 'Forgot your PIN?',
+    sub: 'Set a new one with a reset code',
+    body: `<form class="bet-form">
+      <ol class="fpl-guide">
+        <li><b>Still signed in on another device,</b> like your phone? Change your PIN on its Account page instead: no code needed.</li>
+        <li>Otherwise, <b>ask the league’s admin for a reset code.</b> It works once, for a day.</li>
+        <li><b>Type your name, the code and a new PIN</b> here.</li>
+      </ol>
+      ${betField('bet-name', 'Name', '', `data-action="bet-name" value="${esc(betting.name)}" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Your name"`)}
+      ${betField('bet-code', 'Reset code', '', `data-action="bet-code" value="${esc(betting.code)}" maxlength="12" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345"`)}
+      ${betField('bet-pin', 'New PIN', 'Six digits', `data-action="bet-pin" value="${esc(betting.pin)}" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]*" autocomplete="new-password" placeholder="••••••"`)}
+      <button type="submit" class="bet-button primary" data-action="bet-enter"${busy}>Set new PIN</button>
+      ${betting.formNote ? `<p class="bet-note" role="alert">${esc(betting.formNote)}</p>` : ''}
+      <button type="button" class="bet-forgot" data-action="bet-mode" data-value="signin">Back to signing in</button>
+    </form>`,
+  });
+}
+
+const betField = (id: string, label: string, hint: string, attrs: string) =>
+  `<label class="bet-field" for="${id}"><span class="bet-label">${label}</span><input id="${id}" ${attrs}><span class="bet-help">${hint}</span></label>`;
+
+// Signed in: a new PIN, without the old one, the account's other devices signed out.
+function pinCard() {
+  const busy = betting.busy ? ' disabled' : '';
+  const note = betting.pinNote
+    ? `<p class="${betting.pinNote.ok ? 'fpl-ok' : 'bet-note'}" role="status">${esc(betting.pinNote.text)}</p>`
+    : '';
+  return card({
+    title: 'Your PIN',
+    sub: 'Change it here, even if you’ve forgotten it',
+    body: `<form class="bet-form">
+      ${betField('bet-new-pin', 'New PIN', 'Six digits. Any other devices are signed out, to sign in again with it.', `data-action="bet-new-pin" value="${esc(betting.newPin)}" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]*" autocomplete="new-password" placeholder="••••••"`)}
+      <button type="submit" class="bet-button" data-action="bet-change-pin"${busy}>Change PIN</button>
+      ${note}
     </form>`,
   });
 }
