@@ -338,7 +338,10 @@ export function fplLineupCard(id: number) {
   const step = (to: number | undefined, dir: 'left' | 'right', label: string) =>
     `<button type="button" class="gw-step" data-action="fpl-lineup-gw" data-value="${to ?? ''}" aria-label="${label}"${to === undefined ? ' disabled' : ''}>${chevronSvg(dir)}</button>`;
   const nav = `<div class="fpl-gw-nav">${step(gws[at - 1], 'left', 'Earlier gameweek')}<span class="fpl-gw-label">GW ${gw}</span>${step(gws[at + 1], 'right', 'Later gameweek')}</div>`;
-  const auto = next ? `<button type="button" class="bet-button" data-action="fpl-lineup-auto"${busy}>Auto pick</button>` : '';
+  // Kept in its place on later weeks, only hidden, so the arrows beside it don't move as they're clicked.
+  const auto = next
+    ? `<button type="button" class="bet-button" data-action="fpl-lineup-auto"${busy}>Auto pick</button>`
+    : '<button type="button" class="bet-button fpl-keep-place" aria-hidden="true" tabindex="-1" disabled>Auto pick</button>';
   // Saved only from the next gameweek's page, the one it's for; a later one is to look ahead with.
   const undo = fpl.lineup !== null ? `<button type="button" class="bet-button" data-action="fpl-lineup-reset"${busy}>Undo</button>` : '';
   const save = next
@@ -351,7 +354,7 @@ export function fplLineupCard(id: number) {
       : next
         ? `${total} in gameweek ${gw} · tap two players to swap them`
         : `${total} in gameweek ${gw}, as it stands for gameweek ${D.meta.nextGw}’s deadline`,
-    action: `<div class="fpl-lineup-head">${nav}${auto}</div>`,
+    action: `<div class="fpl-lineup-head">${auto}${nav}</div>`,
     body: `<div class="fpl-lineup">${pitch(picks.slice(0, 11).map(on), picks.slice(11).map(on))}</div>
       <div class="fpl-card">${problem ? `<p class="fpl-error">${esc(problem)}</p>` : ''}
       ${save}</div>`,

@@ -39,10 +39,11 @@ describe('how hard a match is', () => {
     for (const club of [1, 2, 3, 4, 5]) assert.ok(difficultyOf(club, false) >= difficultyOf(club, true), `away at ${club} no easier`);
   });
 
-  it('spreads the clubs, home and away, evenly over the five bands', () => {
+  it('spreads the clubs, home and away, evenly over easy, middling and hard, each split at its ends', () => {
     const counts = [0, 0, 0, 0, 0, 0];
     for (const club of [1, 2, 3, 4, 5]) for (const home of [true, false]) counts[difficultyOf(club, home)]++;
-    assert.deepEqual(counts, [0, 2, 2, 2, 2, 2]);
+    // Ten ratings in thirds: four easy (two of them the easiest), three middling, three hard (one of them the hardest).
+    assert.deepEqual(counts, [0, 2, 2, 3, 2, 1]);
   });
 
   it('has no bands without the model’s ratings', () => {

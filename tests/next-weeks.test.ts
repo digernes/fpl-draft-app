@@ -46,8 +46,8 @@ describe('every club’s next gameweeks', () => {
       .split(/(?=Arsenal|Chelsea|Liverpool|Man City)/)
       .slice(1);
     assert.equal(rows.length, 4);
-    // Chelsea face the strongest, Arsenal, twice: the hardest run. Liverpool and Man City have a blank in GW 5.
-    assert.match(rows.at(-1)!, /^Chelsea ARS A ARS H/);
+    // Man City go to Liverpool, then have a blank in GW 5, which counts as very hard: the hardest run.
+    assert.match(rows.at(-1)!, /^Man City LIV A –/);
     assert.match(
       rows.find((r) => r.startsWith('Liverpool'))!,
       /^Liverpool MCI H –/,

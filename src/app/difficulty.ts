@@ -2,9 +2,10 @@
 // played alone, whoever plays it, as the model's club ratings (data.json's clubStrength) have it.
 // Each club is rated at home and away by what an average side would expect against it there (the
 // goals it would score less those it would let in, the home side's advantage counted), and the
-// forty ratings are split into five bands of eight, from easy (1) to very hard (5): so an away
-// match comes out a little harder than the same one at home, and the colours stay spread out
-// however the ratings move through the season.
+// forty ratings are split into thirds, easy (green), middling (orange) and hard (red), each as
+// common as the others, the easier half of the easy ones (1) and the harder half of the hard ones
+// (5) set apart from the rest of theirs (2, 4): so an away match comes out a little harder than
+// the same one at home, and the colours stay spread out however the ratings move.
 
 import { esc } from './format.ts';
 import { club, clubFixtures } from './lookups.ts';
@@ -29,7 +30,12 @@ function bands() {
       .map(Number)
       .flatMap((opp) => [true, false].map((home) => ({ key: `${opp}:${home ? 'h' : 'a'}`, edge: edge(opp, home) })))
       .sort((a, b) => b.edge - a.edge);
-    all.forEach((x, i) => out.set(x.key, (Math.floor((i * 5) / all.length) + 1) as Difficulty));
+    all.forEach((x, i) => {
+      const at = (i * 3) / all.length; // 0 up to 3: its third, and how far into it
+      const third = Math.floor(at);
+      const firstHalf = at - third < 0.5;
+      out.set(x.key, (third === 0 ? (firstHalf ? 1 : 2) : third === 1 ? 3 : firstHalf ? 4 : 5) as Difficulty);
+    });
   }
   rated = { from: s, bands: out };
   return out;

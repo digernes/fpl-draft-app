@@ -27,28 +27,28 @@
 }
 
 .fdr.d1 {
-  background: var(--fdr-1);
-  color: #fff;
+  background: var(--fdr-good-bg);
+  color: var(--fdr-good);
 }
 
 .fdr.d2 {
-  background: var(--fdr-2);
-  color: #fff;
+  background: var(--fdr-good-bg-2);
+  color: var(--fdr-good);
 }
 
 .fdr.d3 {
-  background: var(--fdr-3);
-  color: var(--fdr-3-text);
+  background: var(--fdr-mid-bg);
+  color: var(--fdr-mid);
 }
 
 .fdr.d4 {
-  background: var(--fdr-4);
-  color: #fff;
+  background: var(--fdr-bad-bg-2);
+  color: var(--fdr-bad);
 }
 
 .fdr.d5 {
-  background: var(--fdr-5);
-  color: #fff;
+  background: var(--fdr-bad-bg);
+  color: var(--fdr-bad);
 }
 
 .fdr.blank {

@@ -292,8 +292,9 @@ describe('your own team’s moves to come', () => {
     assert.match(html, /data-action="fpl-lineup-auto"/);
     act('fpl-lineup-gw', '5');
     const later = fplLineupCard(1);
-    assert.match(text(later), /Projections loading in gameweek 5, as it stands for gameweek 4’s deadline GW 5 /);
+    assert.match(text(later), /Projections loading in gameweek 5, as it stands for gameweek 4’s deadline (Auto pick )?GW 5 /);
     assert.doesNotMatch(later, /data-action="fpl-lineup-auto"/); // picked for the next gameweek alone
+    assert.match(later, /class="bet-button fpl-keep-place" aria-hidden="true"[^>]*>Auto pick</); // its place kept, so the arrows don't move
     assert.doesNotMatch(later, /data-action="fpl-lineup-save"/); // saved from gameweek 4's page alone
     assert.match(text(later), /A lineup is saved for the next gameweek: back to gameweek 4 to save it\./);
     act('fpl-lineup-save');
