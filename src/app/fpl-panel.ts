@@ -8,10 +8,13 @@ import type { Position } from '../shared/data.ts';
 import { onAction } from './actions.ts';
 import { avatar, card, crest, empty, photo, xpPill } from './components.ts';
 import { esc } from './format.ts';
+import { fixtureChips, nextGws } from './difficulty.ts';
 import { canMove, describe, fpl, handoffOf, makeNow, myEntry, onWaivers, viaExtension } from './fpl-account.ts';
 import { companionBrowser, companionStore, extension, extensionOutdated, hasExtension } from './fpl-extension.ts';
 import { linkedEntry, linking } from './fpl-link.ts';
-import { clubFixtures, isArchive, lineupFor, mgr, nextParts, nextXp, opponents, player, versusShort } from './lookups.ts';
+import { isArchive, lineupFor, mgr, nextParts, nextXp, opponents, player } from './lookups.ts';
+import { chevronSvg } from './icons.ts';
+import { projectedAt } from './next-weeks.ts';
 import { formationOf, pitch, type PitchPlayer } from './pitch.ts';
 import { renderView } from './render.ts';
 import { href } from './router.ts';
@@ -293,7 +296,8 @@ export function inFplOrder(picks: number[]) {
 
 // Saving is itself the confirmation: the lineup is laid out on the card, and it can be changed again until the deadline.
 onAction('fpl-lineup-save', () => {
-  if (fpl.lineup && !lineupProblem(fpl.lineup) && !fpl.busy) makeNow({ kind: 'lineup', picks: inFplOrder(fpl.lineup) });
+  const later = fpl.lineupGw !== null && fpl.lineupGw !== D.meta.nextGw;
+  if (fpl.lineup && !lineupProblem(fpl.lineup) && !fpl.busy && !later) makeNow({ kind: 'lineup', picks: inFplOrder(fpl.lineup) });
 });
 
 onAction('fpl-lineup-reset', () => {
@@ -302,36 +306,64 @@ onAction('fpl-lineup-reset', () => {
   renderView();
 });
 
-/** The Manage page's Lineup tab: the XI on a pitch in its formation and the bench under it, a tap on two players swapping them, or picked for you by expected points. */
+/**
+ * The Manage page's Lineup tab: the XI on a pitch in its formation and the bench under it, a tap on
+ * two players swapping them, or picked for you by expected points; paged through the next
+ * gameweeks, each player with that gameweek's opponent (in its difficulty's colour) and projected
+ * points. The lineup is the one for the next deadline, whichever gameweek it's shown against.
+ */
 export function fplLineupCard(id: number) {
   if (id !== myEntry() || !canMove() || squadOf(id).length !== 15) return '';
   const picks = inFplOrder(fpl.lineup ?? lineupNow(id));
   const problem = lineupProblem(picks);
-  const ep = (pid: number) => nextXp(pid);
-  const gw = D.meta.nextGw;
-  // His projected points in the pill the match pitches use, and who he's up against under his name, as FPL's own pitch has it.
-  const on = (pid: number): PitchPlayer => ({
-    pid,
-    badge: xpPill(ep(pid), nextParts(pid), opponents(player(pid).club, gw)),
-    note: esc(
-      clubFixtures(player(pid).club, gw)
-        .map(([h, a]) => (h === player(pid).club ? versusShort(a, true) : versusShort(h, false)))
-        .join(', ') || 'No match',
-    ),
-    action: { name: 'fpl-swap', value: String(pid), pressed: fpl.swap === pid },
-  });
+  const gws = nextGws();
+  const gw = gws.includes(fpl.lineupGw ?? 0) ? fpl.lineupGw! : D.meta.nextGw;
+  const next = gw === D.meta.nextGw;
+  const ep = (pid: number) => (next ? nextXp(pid) : projectedAt(pid, gw));
+  // His projected points in the pill the match pitches use, and his opponents that gameweek under his name.
+  const on = (pid: number): PitchPlayer => {
+    const x = ep(pid);
+    return {
+      pid,
+      badge: x === null ? '' : xpPill(x, next ? nextParts(pid) : undefined, opponents(player(pid).club, gw)),
+      note: fixtureChips(player(pid).club, gw),
+      action: { name: 'fpl-swap', value: String(pid), pressed: fpl.swap === pid },
+    };
+  };
   const changed = fpl.lineup !== null && JSON.stringify(picks) !== JSON.stringify(inFplOrder(lineupNow(id)));
-  const total = picks.slice(0, 11).reduce((sum, pid) => sum + ep(pid), 0);
+  const xps = picks.slice(0, 11).map(ep);
+  const total = xps.every((x) => x !== null) ? `${xps.reduce((a, b) => a! + b!, 0)!.toFixed(1)} xP` : 'Projections loading';
   const busy = fpl.busy ? ' disabled' : '';
+  const at = gws.indexOf(gw);
+  const step = (to: number | undefined, dir: 'left' | 'right', label: string) =>
+    `<button type="button" class="gw-step" data-action="fpl-lineup-gw" data-value="${to ?? ''}" aria-label="${label}"${to === undefined ? ' disabled' : ''}>${chevronSvg(dir)}</button>`;
+  const nav = `<div class="fpl-gw-nav">${step(gws[at - 1], 'left', 'Earlier gameweek')}<span class="fpl-gw-label">GW ${gw}</span>${step(gws[at + 1], 'right', 'Later gameweek')}</div>`;
+  const auto = next ? `<button type="button" class="bet-button" data-action="fpl-lineup-auto"${busy}>Auto pick</button>` : '';
+  // Saved only from the next gameweek's page, the one it's for; a later one is to look ahead with.
+  const undo = fpl.lineup !== null ? `<button type="button" class="bet-button" data-action="fpl-lineup-reset"${busy}>Undo</button>` : '';
+  const save = next
+    ? `<div class="fpl-buttons"><button type="button" class="bet-button primary" data-action="fpl-lineup-save"${problem || !changed || fpl.busy ? ' disabled' : ''}>${fpl.busy ? 'Saving…' : 'Save lineup'}</button>${undo}</div>`
+    : `<p class="fpl-small">A lineup is saved for the next gameweek: <button type="button" class="bet-forgot" data-action="fpl-lineup-gw" data-value="${D.meta.nextGw}">back to gameweek ${D.meta.nextGw}</button> to save it.</p>${undo ? `<div class="fpl-buttons">${undo}</div>` : ''}`;
   return card({
     title: `Your lineup · ${formationOf(picks.slice(0, 11))}`,
-    sub: fpl.swap ? `Now tap who ${nameOf(fpl.swap)} swaps with` : `${total.toFixed(1)} xP next gameweek · tap two players to swap them`,
-    action: `<button type="button" class="bet-button" data-action="fpl-lineup-auto"${busy}>Auto pick</button>`,
+    sub: fpl.swap
+      ? `Now tap who ${nameOf(fpl.swap)} swaps with`
+      : next
+        ? `${total} in gameweek ${gw} · tap two players to swap them`
+        : `${total} in gameweek ${gw}, as it stands for gameweek ${D.meta.nextGw}’s deadline`,
+    action: `<div class="fpl-lineup-head">${nav}${auto}</div>`,
     body: `<div class="fpl-lineup">${pitch(picks.slice(0, 11).map(on), picks.slice(11).map(on))}</div>
       <div class="fpl-card">${problem ? `<p class="fpl-error">${esc(problem)}</p>` : ''}
-      <div class="fpl-buttons"><button type="button" class="bet-button primary" data-action="fpl-lineup-save"${problem || !changed || fpl.busy ? ' disabled' : ''}>${fpl.busy ? 'Saving…' : 'Save lineup'}</button>${fpl.lineup !== null ? `<button type="button" class="bet-button" data-action="fpl-lineup-reset"${busy}>Undo</button>` : ''}</div></div>`,
+      ${save}</div>`,
   });
 }
+
+onAction('fpl-lineup-gw', (value) => {
+  const gw = Number(value);
+  if (!nextGws().includes(gw)) return;
+  fpl.lineupGw = gw;
+  renderView();
+});
 
 /** The lineup with the most expected points next gameweek: the best XI within the game's limits, the bench by expected points after its goalkeeper. */
 export function autoPick(id: number) {

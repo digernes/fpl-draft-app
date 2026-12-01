@@ -3,7 +3,7 @@ import { drawIntoNothing } from './fixtures/browser.ts';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
-import { difficultyGridCard, nextWeeksCard, projectedAt } from '../src/app/next-weeks.ts';
+import { difficultyGridCard, projectedAt } from '../src/app/next-weeks.ts';
 import { setData } from '../src/app/state.ts';
 import type { Data, PlMatch } from '../src/shared/data.ts';
 import { text } from './fixtures/html.ts';
@@ -33,19 +33,10 @@ function data(): Data {
 
 beforeEach(() => setData(data()));
 
-describe('the next gameweeks for a squad', () => {
-  it('has each player’s opponents and next gameweek’s projected points, goalkeepers first, and no total until every week’s in', () => {
+describe('a player’s projected points to come', () => {
+  it('has the next gameweek’s as the setting has them, and none for later ones until the season’s stats file is in', () => {
     assert.equal(projectedAt(12, 4), 5.1);
-    const html = nextWeeksCard([12, 11], { title: 'Next' });
-    assert.match(text(html), /Player GW 4 GW 5 Total.*Raya GKP CHE H 3\.2 CHE A –.*Saka MID CHE H 5\.1 CHE A –/s);
-  });
-
-  it('is left out with nobody, or nothing to come', () => {
-    assert.equal(nextWeeksCard([], { title: 'Next' }), '');
-    const d = data();
-    d.meta.nextGw = 6;
-    setData(d);
-    assert.equal(nextWeeksCard([11], { title: 'Next' }), '');
+    assert.equal(projectedAt(12, 5), null);
   });
 });
 

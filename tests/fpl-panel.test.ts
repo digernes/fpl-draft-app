@@ -8,7 +8,7 @@ import { fpl, loadFpl, takeFplReturn } from '../src/app/fpl-account.ts';
 import { fplAccountCard, fplLineupCard, fplManageCard, fplPanel, fplPlayerCard, inFplOrder, lineupProblem } from '../src/app/fpl-panel.ts';
 import { player } from '../src/app/lookups.ts';
 import { claimsCard, tradesCard } from '../src/app/pages/manage.ts';
-import { setData } from '../src/app/state.ts';
+import { D, setData } from '../src/app/state.ts';
 import type { Data } from '../src/shared/data.ts';
 import type { FplAccount } from '../src/shared/fpl-actions.ts';
 import { text } from './fixtures/html.ts';
@@ -42,6 +42,7 @@ function connect(account: FplAccount | null = ann, mockMode = false) {
     swap: null,
     order: null,
     lineupRead: null,
+    lineupGw: null,
   });
 }
 
@@ -281,6 +282,24 @@ describe('your own team’s moves to come', () => {
     const html = text(fplLineupCard(1));
     assert.doesNotMatch(html, /The XI needs/);
     assert.match(html, /Your lineup · \d-\d-\d/);
+  });
+
+  it('pages the lineup through the next gameweeks, each with its opponents, saving it for the next deadline', () => {
+    fpl.lineupRead = fifteen();
+    D.meta.lastGw = 6; // gameweeks 5 and 6 still to come
+    const html = fplLineupCard(1);
+    assert.match(html, /aria-label="Earlier gameweek" disabled.*GW 4.*data-value="5" aria-label="Later gameweek"/s);
+    assert.match(html, /data-action="fpl-lineup-auto"/);
+    act('fpl-lineup-gw', '5');
+    const later = fplLineupCard(1);
+    assert.match(text(later), /Projections loading in gameweek 5, as it stands for gameweek 4’s deadline GW 5 /);
+    assert.doesNotMatch(later, /data-action="fpl-lineup-auto"/); // picked for the next gameweek alone
+    assert.doesNotMatch(later, /data-action="fpl-lineup-save"/); // saved from gameweek 4's page alone
+    assert.match(text(later), /A lineup is saved for the next gameweek: back to gameweek 4 to save it\./);
+    act('fpl-lineup-save');
+    assert.equal(fpl.busy, false);
+    act('fpl-lineup-gw', '9'); // past the season: stays put
+    assert.equal(fpl.lineupGw, 5);
   });
 
   it('picks the lineup with the most expected points within the game’s limits, the bench by them after its goalkeeper', () => {

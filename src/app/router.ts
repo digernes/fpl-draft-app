@@ -30,7 +30,7 @@ export const TEAM_TABS = ['overview', 'squad', 'fixtures', 'transfers', 'player-
 export const MATCH_TABS = ['facts', 'commentary', 'lineup', 'table', 'stats', 'h2h'] as const;
 export const PL_MATCH_TABS = ['facts', 'player-stats'] as const;
 export const BETS_TABS = ['bet', 'leaderboard', 'feed'] as const;
-export const MANAGE_TABS = ['lineup', 'next', 'players', 'waivers', 'trades', 'watchlist'] as const;
+export const MANAGE_TABS = ['lineup', 'players', 'waivers', 'trades', 'watchlist'] as const;
 
 const num = (s: string | undefined) => (s && /^\d+$/.test(s) ? Number(s) : undefined);
 const tabOf = (tabs: readonly string[], s: string | undefined) => (s && tabs.includes(s) ? s : tabs[0]);

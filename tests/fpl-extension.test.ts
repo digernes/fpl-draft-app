@@ -979,16 +979,16 @@ describe('the Manage page', () => {
     assert.match(text(page('lineup').body), /Link your FPL Draft team first.*Account page/s);
   });
 
-  it('has your team’s lineup, next weeks, free agents, waivers, trades and watchlist, with how many offers wait for you', () => {
+  it('has your team’s lineup, free agents, waivers, trades and watchlist, with how many offers wait for you', () => {
     kept.set('draft.fplLink', '1');
     win.document.documentElement.setAttribute(PRESENT_ATTR, String(PROTOCOL));
     fpl.pending = { claims: [], trades: [{ id: 7, from: 2, to: 1, give: [13], get: [12], accepted: false }] };
     const v = page('trades');
     assert.deepEqual(
       v.header!.tabs!.map((t) => t.href),
-      ['#/manage', '#/manage/next', '#/manage/players', '#/manage/waivers', '#/manage/trades', '#/manage/watchlist'],
+      ['#/manage', '#/manage/players', '#/manage/waivers', '#/manage/trades', '#/manage/watchlist'],
     );
-    assert.match(v.header!.tabs![4].label, /Trades <span class="tab-count">1</);
+    assert.match(v.header!.tabs![3].label, /Trades <span class="tab-count">1</);
     assert.match(text(v.body), /Offered to you .*From Bob/s);
   });
 

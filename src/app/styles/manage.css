@@ -94,3 +94,32 @@
 .list > .fpl-drag:first-child > .lrow {
   border-top: 0;
 }
+
+/* The lineup's head: the gameweek it's shown against, with arrows through the next ones, and Auto pick. */
+.fpl-lineup-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fpl-gw-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fpl-gw-label {
+  min-width: 48px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Under a name on the lineup's pitch: the opponent, as a small chip in its difficulty's colour. */
+.pp-note .fdr {
+  min-width: 0;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 10px;
+}

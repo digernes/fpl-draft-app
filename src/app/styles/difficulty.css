@@ -1,5 +1,5 @@
-/* Fixture difficulty (difficulty.ts): an opponent as a chip in its difficulty's colour, and the
-   next gameweeks' grids (next-weeks.ts) of opponents and projected points. */
+/* Fixture difficulty (difficulty.ts): an opponent as a chip in its difficulty's colour, and every
+   club's next gameweeks in a grid (next-weeks.ts). */
 
 .fdr {
   display: inline-flex;
@@ -56,8 +56,8 @@
   color: var(--text-3);
 }
 
-/* A grid of rows (players or clubs) by the next gameweeks: each cell the opponent, and under it
-   the projected points; sideways on a phone, the first column staying put. */
+/* Every club by the next gameweeks (next-weeks.ts): each cell its opponent; sideways on a phone,
+   the first column staying put. */
 .nw-scroll {
   overflow-x: auto;
 }
@@ -105,26 +105,6 @@
   gap: 8px;
   min-width: 140px;
   white-space: nowrap;
-}
-
-.nw-pos {
-  color: var(--text-2);
-  font-size: 11px;
-}
-
-.nw-cell {
-  display: inline-grid;
-  justify-items: center;
-  gap: 3px;
-}
-
-.nw-xp {
-  color: var(--text-2);
-  font-size: 12px;
-}
-
-.nw-total {
-  font-weight: 600;
 }
 
 .next-fixtures {

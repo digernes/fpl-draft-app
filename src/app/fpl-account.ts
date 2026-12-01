@@ -48,6 +48,8 @@ export const fpl = {
   swap: null as number | null,
   /** Your waiver claims in the order being picked on the Manage page, before it's saved. */
   order: null as Claim[] | null,
+  /** The gameweek the Lineup tab shows the lineup against, its opponents and projections; null for the next. */
+  lineupGw: null as number | null,
   /** Your lineup as FPL Draft has it, read by the companion or just saved: the XI, then the bench in order. */
   lineupRead: null as number[] | null,
   /** Your FPL Draft watchlist as the companion read it, and the order being picked before it's saved. */
