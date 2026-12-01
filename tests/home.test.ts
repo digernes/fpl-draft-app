@@ -117,6 +117,31 @@ describe('the next deadline', () => {
   });
 });
 
+describe('the front page, with your FPL Draft team linked through the companion', () => {
+  const saved = { localStorage: globalThis.localStorage, document: (globalThis as { document?: unknown }).document };
+  beforeEach(() =>
+    Object.assign(globalThis, {
+      localStorage: { getItem: (k: string) => (k === 'draft.fplLink' ? '1' : null), setItem() {} },
+      document: { documentElement: { getAttribute: () => '4' } },
+    }),
+  );
+  afterEach(() => Object.assign(globalThis, saved));
+
+  it('leads from the next deadline to your moves before it: the claims before the waivers, then the lineup', () => {
+    assert.match(home(), /<a class="card-footer" href="#\/manage\/waivers">Your waiver claims<\/a>/);
+    const d = data();
+    d.meta.nextWaivers = new Date(Date.now() - 6e4).toISOString();
+    setData(d);
+    assert.match(home(), /<a class="card-footer" href="#\/manage">Pick your lineup<\/a>/);
+  });
+
+  it('has managing your team under your team, and neither without the companion', () => {
+    assert.match(text(home()), /Your team .*Manage your team/s);
+    Object.assign(globalThis, { document: { documentElement: { getAttribute: () => null } } });
+    assert.doesNotMatch(home(), /#\/manage/);
+  });
+});
+
 describe('the leagues on the home page', () => {
   const leagues = () => column(home(), 'front-left').split('</section>')[0];
 

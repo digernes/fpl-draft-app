@@ -6,11 +6,13 @@
 // in one line, and the draft; what he scored for each owner; his next matches; and the
 // players most like him.
 
-import type { Player, PlMatch } from '../../shared/data.ts';
+import { PAST_STATS, type Player, type PlMatch } from '../../shared/data.ts';
 import type { PlayerEvents } from '../../shared/live.ts';
+import { onAction } from '../actions.ts';
 import {
   avatar,
   card,
+  chip,
   crest,
   cutout,
   empty,
@@ -23,17 +25,19 @@ import {
   tile,
   xpPill,
 } from '../components.ts';
+import { fixtureChips, nextGws } from '../difficulty.ts';
 import { eventRow } from '../event-icons.ts';
 import { esc, fmtDate, fmtShortDay, ordinal, plural, sum } from '../format.ts';
 import { fplPlayerCard } from '../fpl-panel.ts';
 import { club, first, isArchive, liveParts, liveXp, mgr, nextParts, nextXp, opponents, partsAt, player, slotOf, xpAt } from '../lookups.ts';
 import { projectedPill } from '../match-odds.ts';
+import { projectedAt } from '../next-weeks.ts';
 import { playerHistory, type History, type Spell, type StoryEvent, type Week } from '../player-history.ts';
 import { clubMatches, lineEvents, linesIn, plState } from '../pl.ts';
-import { pointsFrom, pointsRows } from '../stats-files.ts';
-import type { PageView } from '../render.ts';
+import { historyFile, pointsFrom, pointsRows } from '../stats-files.ts';
+import { renderView, type PageView } from '../render.ts';
 import { href, type Route } from '../router.ts';
-import { D } from '../state.ts';
+import { D, state } from '../state.ts';
 import { TRADE_STATES } from '../views/transfers.ts';
 
 const POSITIONS = { GKP: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', FWD: 'Forward' };
@@ -62,7 +66,7 @@ export function pagePlayer(route: Route): PageView {
       cls: `player-header m${mgr(p.owner) ? slotOf(p.owner!) : 0}`,
     },
     body: `${news}<div class="cols">
-      <div class="col">${seasonCard(pid, p)}${timelineCard(pid, p, h)}</div>
+      <div class="col">${seasonCard(pid, p)}${pastSeasonsCard(p)}${timelineCard(pid, p, h)}</div>
       <div class="col">${fplPlayerCard(pid)}${ownersCard(h)}${draftCard(h)}${nextCard(pid, p)}${similarCard(pid, p)}</div>
     </div>`,
   };
@@ -199,7 +203,10 @@ const KINDS: Record<StoryEvent['kind'], string> = {
   subOff: 'out',
 };
 
-const ROLES = { xi: 'In starting XI', bench: 'Bench', on: 'Came on', off: 'Didn’t play', free: '' };
+const ROLES = { xi: 'In starting XI', bench: 'Bench', on: 'Came on', off: 'Didn’t play', free: 'Free agent' };
+
+/** Whether the timeline shows his every match, a free agent's too, rather than a spell as a free agent in one line. */
+export const timeline = { all: false };
 
 // The latest first: gameweek by gameweek his week while he was in a squad and his moves
 // (made before its deadline), down to the draft. A spell as a free agent is one line.
@@ -207,7 +214,12 @@ function timelineCard(pid: number, p: Player, h: History) {
   const events = h.spells.flatMap((s) => s.events);
   const items = [draftItem(h), ...eventItems(events, esc(p.name)), ...h.spells.flatMap((s) => spellItems(pid, p, s, events))];
   items.sort((a, b) => b.gw - a.gw || b.order - a.order); // the latest first
-  return card({ title: 'Timeline', sub: storyLine(h), body: `<div class="tl">${items.map((i) => i.html).join('')}</div>` });
+  return card({
+    title: 'Timeline',
+    sub: storyLine(h),
+    action: h.free.weeks ? chip('All matches', 'timeline-all', '', timeline.all, 'data-tip="A free agent’s matches too"') : '',
+    body: `<div class="tl">${items.map((i) => i.html).join('')}</div>`,
+  });
 }
 
 interface Item {
@@ -239,10 +251,13 @@ function eventItems(events: StoryEvent[], name: string): Item[] {
   });
 }
 
-// Each gameweek of a spell in a squad, or a spell as a free agent in one line.
+// Each gameweek of a spell in a squad, or a spell as a free agent in one line (under its
+// every match, with All matches on).
 function spellItems(pid: number, p: Player, s: Spell, events: StoryEvent[]): Item[] {
-  if (s.owner !== null) return s.weeks.map((w) => ({ gw: w.gw, order: 1, html: weekRow(pid, p, w, subIn(events, w.gw)) }));
-  return s.weeks.length ? [freeItem(s)] : [];
+  const weeks = s.weeks.map((w) => ({ gw: w.gw, order: 1, html: weekRow(pid, p, w, subIn(events, w.gw)) }));
+  if (s.owner !== null) return weeks;
+  if (!s.weeks.length) return [];
+  return timeline.all ? [...weeks, { ...freeItem(s), order: 0.5 }] : [freeItem(s)];
 }
 
 const subIn = (events: StoryEvent[], gw: number) => events.find((e) => e.gw === gw && (e.kind === 'subOn' || e.kind === 'subOff'));
@@ -271,7 +286,7 @@ function weekRow(pid: number, p: Player, w: Week, sub: StoryEvent | undefined) {
     : clubMatches(p.club, w.gw).map((m) => ({ m, home: m.home === p.club }));
   const role = `<span class="tl-role ${w.counted ? 'counted' : ''}">${ROLES[w.auto ?? w.role]}</span>${swapNote(sub)}`;
   // The points open the owner's head-to-head that gameweek, the avatar his team.
-  return `<div class="tl-row tl-week${w.counted ? '' : ' benched'}">
+  return `<div class="tl-row tl-week${w.counted || w.owner === null ? '' : ' benched'}">
     <span class="tl-gw">GW ${w.gw}</span>
     <span class="tl-main"><span class="tl-line">${role}</span><span class="tl-line">${matchLine(lines, matches)}</span></span>
     <span class="tl-pts">${weekPoints(pid, w, lines, matches)}</span>
@@ -402,21 +417,28 @@ function draftCard(h: History) {
 // His next three gameweeks: who against, and the expected points, where the model has them.
 function nextCard(pid: number, p: Player) {
   if (isArchive() || D.meta.nextGw > D.meta.lastGw) return '';
-  const gws = [0, 1, 2].map((i) => D.meta.nextGw + i).filter((gw) => gw <= D.meta.lastGw);
-  const rows = gws.map((gw) => {
+  // The next five: his opponents in their difficulty's colours, and his expected points.
+  const rows = nextGws().map((gw) => {
     const against = opponents(p.club, gw) || 'No match';
+    // Later ones from the season's stats file (data.json has only a couple ahead, and only for players in a squad).
+    const inData = state.xp !== 'fpl' && gw - D.meta.nextGw <= (p.ahead?.length ?? 0);
+    const later = gw === D.meta.nextGw ? null : (projectedAt(pid, gw) ?? (inData ? xpAt(pid, gw) : null));
     const xp =
-      gw === D.meta.nextGw ? xpPill(nextXp(pid), nextParts(pid), against) : p.ahead ? xpPill(xpAt(pid, gw), partsAt(pid, gw), against) : '';
+      gw === D.meta.nextGw
+        ? xpPill(nextXp(pid), nextParts(pid), against)
+        : later !== null
+          ? xpPill(later, inData ? partsAt(pid, gw) : undefined, against)
+          : '';
     const deadline = D.gameweeks.find((g) => g.id === gw)?.deadline;
     return listRow({
       title: `Gameweek ${gw}`,
-      meta: `${esc(against)}${deadline ? ` · ${fmtShortDay.format(new Date(deadline))}` : ''}`,
+      meta: `<span class="next-fixtures">${fixtureChips(p.club, gw)}</span>${deadline ? ` ${fmtShortDay.format(new Date(deadline))}` : ''}`,
       value: xp,
     });
   });
   return card({
     title: 'Next matches',
-    sub: mgr(p.owner) ? 'With expected points' : 'Expected points for the next gameweek',
+    sub: 'With expected points, and how hard each match is',
     body: `<div class="list">${rows.join('')}</div>`,
   });
 }
@@ -442,5 +464,54 @@ function similarCard(pid: number, p: Player) {
     title: 'Similar players',
     sub: `${POSITIONS[p.pos]}s on about the same points`,
     body: `<div class="list">${rows.join('')}</div>`,
+  });
+}
+
+onAction('timeline-all', () => {
+  timeline.all = !timeline.all;
+  renderView();
+});
+
+// The columns of his earlier seasons, by PAST_STATS' names: a heading, its tip, how it reads, and
+// the first season FPL counted it (a dash before then, where FPL has a 0).
+type PastColumn = [key: (typeof PAST_STATS)[number], head: string, tip: string, show: (x: number) => string, from?: string];
+const PAST_COLUMNS: PastColumn[] = [
+  ['points', 'Pts', 'FPL points', String],
+  ['minutes', 'Mins', 'Minutes', (x) => x.toLocaleString('en-GB')],
+  ['starts', 'St', 'Starts', String, '2022/23'],
+  ['goals', 'G', 'Goals', String],
+  ['assists', 'A', 'Assists', String],
+  ['xg', 'xG', 'Expected goals', (x) => x.toFixed(1), '2022/23'],
+  ['xa', 'xA', 'Expected assists', (x) => x.toFixed(1), '2022/23'],
+  ['cleanSheets', 'CS', 'Clean sheets', String],
+  ['defcons', 'DC', 'Defensive contributions', String, '2024/25'],
+  ['saves', 'Sv', 'Saves', String],
+  ['bonus', 'B', 'Bonus points', String],
+  ['yellow', 'YC', 'Yellow cards', String],
+  ['price', '£', 'His FPL price at the season’s end, in millions', (x) => x.toFixed(1)],
+];
+
+/** His earlier seasons in the Premier League, from FPL's main game (stats/history.json), the latest first: none for one new to it. */
+export function pastSeasonsCard(p: Player, file = historyFile()) {
+  if (typeof file !== 'object') return '';
+  const seasons = file.players[p.code] ?? [];
+  if (!seasons.length) return '';
+  // Saves only for goalkeepers, and defensive contributions only for the rest, as FPL scores them.
+  const columns = PAST_COLUMNS.filter(([key]) => (key === 'saves' ? p.pos === 'GKP' : key === 'defcons' ? p.pos !== 'GKP' : true));
+  const at = (key: (typeof PAST_STATS)[number]) => 1 + PAST_STATS.indexOf(key);
+  const head = `<tr><th>Season</th>${columns.map(([, h, tip]) => `<th data-tip="${esc(tip)}">${h}</th>`).join('')}</tr>`;
+  const rows = seasons
+    .map((s) => {
+      const cells = columns.map(([key, , , show, from]) => {
+        const x = Number(s[at(key)]);
+        return `<td>${from && s[0] < from && !x ? '<span class="muted">–</span>' : show(x)}</td>`;
+      });
+      return `<tr><td>${esc(s[0])}</td>${cells.join('')}</tr>`;
+    })
+    .join('');
+  return card({
+    title: 'Previous seasons',
+    sub: 'In the Premier League, as FPL counts them',
+    body: `<div class="past-scroll"><table class="past">${head}${rows}</table></div>`,
   });
 }

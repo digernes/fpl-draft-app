@@ -356,8 +356,26 @@
   color: var(--text-2);
 }
 
-.tl-week.benched .tl-pts .ptsp {
-  opacity: 0.6;
+/* His points on a manager's bench, which didn't count: the chip only outlined, in its colour. */
+.tl-week.benched .tl-pts .ptsp:not(.xp) {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.tl-week.benched .tl-pts .ptsp.p0 {
+  color: var(--pts-low);
+}
+
+.tl-week.benched .tl-pts .ptsp.p1 {
+  color: var(--pts-mid);
+}
+
+.tl-week.benched .tl-pts .ptsp.p2 {
+  color: var(--pts-high);
+}
+
+.tl-week.benched .tl-pts .ptsp.top {
+  color: var(--pts-top);
 }
 
 .tl-pts {
@@ -395,4 +413,50 @@
 .ml-match .livep {
   min-width: 40px;
   margin-left: 2px;
+}
+
+/* His earlier seasons: a row a season, sideways on a phone, the season staying put. */
+.past-scroll {
+  overflow-x: auto;
+}
+
+.past {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.past th {
+  padding: 8px 6px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.past td {
+  padding: 8px 6px;
+  border-top: 1px solid var(--row-divider);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.past th:first-child,
+.past td:first-child {
+  position: sticky;
+  left: 0;
+  padding-left: 16px;
+  background: var(--card);
+  text-align: left;
+}
+
+.past th:last-child,
+.past td:last-child {
+  padding-right: 16px;
+}
+
+.past td:nth-child(2) {
+  font-weight: 600;
 }

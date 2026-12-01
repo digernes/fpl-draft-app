@@ -181,6 +181,36 @@ export interface PlStats {
   final?: number[];
 }
 
+/** A season in stats/history.json, in this order after its name (e.g. 2025/26): FPL's figures for it, his price at its end in millions. */
+export const PAST_STATS = [
+  'points',
+  'minutes',
+  'starts',
+  'goals',
+  'assists',
+  'xg',
+  'xa',
+  'cleanSheets',
+  'goalsConceded',
+  'defcons',
+  'saves',
+  'bonus',
+  'bps',
+  'yellow',
+  'red',
+  'price',
+] as const;
+
+/**
+ * stats/history.json: everyone's earlier seasons in the Premier League, from FPL's main game, for a
+ * player's page. Keyed by FPL's code for him (the same from season to season), the latest season
+ * first; `season` is the one the file was built in, as they're asked for again once a season.
+ */
+export interface PlPastSeasons {
+  season: string;
+  players: Record<string, [season: string, ...stats: number[]][]>;
+}
+
 /**
  * stats/season.json: everyone's FPL stats over the season so far, for the Premier League's
  * Players tab: player id → his minutes, then PL_STATS, then his xP and xCS (shared/underlying.ts;

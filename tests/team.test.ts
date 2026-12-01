@@ -79,7 +79,7 @@ describe('a team’s page', () => {
 
   it('has each tab’s cards', () => {
     assert.deepEqual(cardTitles(page(1).body), ['Team form', 'Table', 'Head to head', 'Starting XI', 'Fixtures']);
-    assert.deepEqual(cardTitles(page(1, 'squad').body), ['Squad', 'Points by position', 'Original squad']);
+    assert.deepEqual(cardTitles(page(1, 'squad').body), ['Squad', 'Points by position', 'Original squad', 'The next gameweeks']);
     assert.deepEqual(cardTitles(page(1, 'fixtures').body), ['Fixtures', 'Head to head']);
     assert.deepEqual(cardTitles(page(1, 'transfers').body), ['Transfers']);
     assert.deepEqual(cardTitles(page(1, 'stats').body), ['Season', 'Top scorers', 'Points by position', 'Left on the bench']);

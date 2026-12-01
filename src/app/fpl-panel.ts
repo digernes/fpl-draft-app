@@ -141,9 +141,16 @@ export function fplExtensionCard() {
   return card({
     title: 'Link your FPL Draft team',
     sub: 'Draft League companion installed',
-    body: `<div class="fpl-card">${linkNote()}${outdated}<p>Signed in to <a href="https://draft.premierleague.com" target="_blank" rel="noopener">FPL Draft</a> in this browser? The companion asks it which team is yours, and tells this site only the team’s id: your FPL sign-in never leaves FPL Draft.</p>
-      <div class="fpl-buttons">${ask('Link my team', true)}</div>
-      <p class="fpl-small">If FPL Draft isn’t open, the companion opens it in a background tab for a moment.</p></div>`,
+    body: `<div class="fpl-card">${linkNote()}${outdated}
+      ${guide(
+        [
+          '<b>Add the extension.</b> Done.',
+          `<b>Sign in to FPL Draft</b> in this browser, if you aren’t already: <a href="https://draft.premierleague.com" target="_blank" rel="noopener">draft.premierleague.com</a>.`,
+          `<b>Link your team.</b> The companion asks FPL Draft which team is yours, and tells this site only its id.<div class="fpl-buttons">${ask('Link my team', true)}</div>`,
+        ],
+        1,
+      )}
+      <p class="fpl-small">Then <b>Manage</b>, in the menu at the top right, is where you make your moves. If FPL Draft isn’t open, the companion opens it in a background tab for a moment.</p></div>`,
   });
 }
 
@@ -169,14 +176,23 @@ export function companionCard() {
       title,
       body: `<div class="fpl-card">${what}<p class="fpl-small">It’s on its way to the Chrome Web Store.</p>${privacy}</div>`,
     });
+  const edge = /Edg\//.test(navigator.userAgent) ? ' Edge asks first to allow extensions from other stores: say yes.' : '';
   return card({
     title,
-    sub: 'Get the Draft League companion',
+    sub: 'Set it up in three steps, once',
     body: `<div class="fpl-card">${what}
-      <div class="fpl-buttons"><a class="bet-button primary" href="${esc(store.url)}" target="_blank" rel="noopener">Get it from ${esc(store.name)}</a></div>
-      ${privacy}<p class="fpl-small">Then come back to this page, signed in to FPL Draft in this browser, and link your team.</p></div>`,
+      ${guide([
+        `<b>Add the extension.</b> Open it on ${esc(store.name)}, click <b>Add to ${store.name === 'Firefox Add-ons' ? 'Firefox' : 'Chrome'}</b>, then <b>Add extension</b>.${edge}<div class="fpl-buttons"><a class="bet-button primary" href="${esc(store.url)}" target="_blank" rel="noopener">Open ${esc(store.name)}</a></div>`,
+        `<b>Sign in to FPL Draft</b> in this browser, if you aren’t already: <a href="https://draft.premierleague.com" target="_blank" rel="noopener">draft.premierleague.com</a>.`,
+        '<b>Reload this page</b>, and press <b>Link my team</b>.',
+      ])}
+      ${privacy}</div>`,
   });
 }
+
+/** Numbered steps, those already done ticked. */
+const guide = (steps: string[], done = 0) =>
+  `<ol class="fpl-guide">${steps.map((step, i) => `<li${i < done ? ' class="done"' : ''}>${step}</li>`).join('')}</ol>`;
 
 /** A player page's moves for him: sign or claim him, or offer a trade for him, once connected. */
 export function fplPlayerCard(pid: number) {

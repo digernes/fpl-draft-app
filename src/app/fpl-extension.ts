@@ -39,7 +39,10 @@ export const extension = { busy: false };
  * Store page, for Chrome, Edge, Brave, Arc and Opera, and its Firefox Add-ons page, for Firefox.
  * Empty until then, and the Account page says it's on its way.
  */
-export const COMPANION_STORES = { chrome: '', firefox: '' };
+export const COMPANION_STORES = {
+  chrome: 'https://chromewebstore.google.com/detail/draft-league-companion/bnhdeggjcjmefdfkenbdpdamdpfejgep',
+  firefox: '',
+};
 
 /** Which build of the companion this browser takes: Firefox's, or the Chrome Web Store's (Chrome, Edge, Brave, Arc, Opera) on a computer; none for phones' Chrome and Safari, which take no extensions. */
 export function companionBrowser(): 'chrome' | 'firefox' | null {

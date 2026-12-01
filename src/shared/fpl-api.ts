@@ -271,6 +271,8 @@ export const EntryPicks = z.object({
 export const FplBootstrap = z.object({
   elements: z.array(
     z.object({
+      /** The main game's own id for him (its element-summary's), which isn't the Draft game's. */
+      id: id.optional(),
       code: id,
       ep_next: numeric.nullable(),
       ep_this: numeric.nullish(),
@@ -288,6 +290,36 @@ export const FplBootstrap = z.object({
   /** Whether FPL has checked each gameweek's stats (Opta's BPS, defensive contributions, contentious goals), after its matches. */
   events: z.array(z.object({ id, data_checked: z.boolean() })).optional(),
 });
+
+// --- Main FPL game: element-summary/{id}/ ----------------------------------------
+
+const stat = numeric.nullish().transform((x) => Number(x ?? 0));
+
+/** A player's earlier seasons in the Premier League, as FPL has them: older ones lack the expected stats and the defensive ones. */
+export const FplElementSummary = z.object({
+  history_past: z.array(
+    z.object({
+      season_name: z.string(),
+      end_cost: stat,
+      total_points: stat,
+      minutes: stat,
+      starts: stat,
+      goals_scored: stat,
+      assists: stat,
+      expected_goals: stat,
+      expected_assists: stat,
+      clean_sheets: stat,
+      goals_conceded: stat,
+      defensive_contribution: stat,
+      saves: stat,
+      bonus: stat,
+      bps: stat,
+      yellow_cards: stat,
+      red_cards: stat,
+    }),
+  ),
+});
+export type FplElementSummary = z.infer<typeof FplElementSummary>;
 
 // --- Main FPL game: regions/ ----------------------------------------------------
 

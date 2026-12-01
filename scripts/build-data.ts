@@ -12,16 +12,18 @@
 //   node scripts/build-data.ts --archive               freeze the season into seasons/ now
 //
 // Beside data.json go public/stats/<gw>.json, everyone's stats in each of a gameweek's
-// matches. A finished season is frozen into public/seasons/<2026-27>.json automatically,
+// matches, and public/stats/history.json, everyone's earlier seasons from FPL's main game. A finished season is frozen into public/seasons/<2026-27>.json automatically,
 // its stats into public/seasons/<2026-27>/stats/, with a summary for the next season's
 // model to start from in public/seasons/model/, and public/seasons/index.json lists every
 // season the page can show.
 
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import type { Data } from '../src/shared/data.ts';
-import { fetchLeague } from '../src/build/api.ts';
+import type { Data, PlPastSeasons } from '../src/shared/data.ts';
+import * as api from '../src/shared/fpl-api.ts';
+import { FPL_API, fetchLeague, fetchOptional } from '../src/build/api.ts';
+import { buildPastSeasons } from '../src/build/past-seasons.ts';
 import { buildDraft } from '../src/build/draft.ts';
 import { buildGameweekList, buildGameweeks, buildRecords } from '../src/build/gameweeks.ts';
 import {
@@ -184,12 +186,27 @@ if (await writeIfChanged(OUT_FILE, data)) {
   console.log(`No changes for GW${currentGw}; ${OUT_FILE} left as is.`);
 }
 
+// Everyone's earlier seasons, for a player's page: kept from the last build's file, and asked of
+// FPL's main game only for those it hasn't got (the first time, every player, a few at a time).
+const HISTORY_FILE = path.join(STATS_DIR, 'history.json');
+const keptHistory = (await readFile(HISTORY_FILE, 'utf8').then(JSON.parse, () => null)) as PlPastSeasons | null;
+const mainIds = new Map((fetched.fplBoot?.elements ?? []).map((el) => [el.code, el.id]));
+const history = fetched.fplBoot
+  ? await buildPastSeasons(
+      data.meta.season,
+      [...season.elements.values()].map((el) => ({ code: el.code, mainId: mainIds.get(el.code) })),
+      keptHistory,
+      (mainId) => fetchOptional(`${FPL_API}/element-summary/${mainId}/`, api.FplElementSummary, CACHE_DIR),
+    )
+  : keptHistory;
+
 const writeStats = async (dir: string) => {
   await mkdir(dir, { recursive: true });
   for (const s of plStats) await writeIfChanged(path.join(dir, `${s.gw}.json`), s);
   await writeIfChanged(path.join(dir, 'season.json'), plSeason);
 };
 await writeStats(STATS_DIR);
+if (history) await writeIfChanged(HISTORY_FILE, history);
 
 await mkdir(SEASONS_DIR, { recursive: true });
 const seasonOver = season.events.length > 0 && season.events.every((e) => e.finished);

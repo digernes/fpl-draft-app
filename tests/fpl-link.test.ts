@@ -29,6 +29,7 @@ const IPHONE =
 const ANDROID_CHROME = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 const ANDROID_FIREFOX = 'Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0';
 const saved = navigator.userAgent;
+const published = { ...COMPANION_STORES };
 
 beforeEach(() => {
   kept.clear();
@@ -38,7 +39,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   as(saved);
-  Object.assign(COMPANION_STORES, { chrome: '', firefox: '' });
+  Object.assign(COMPANION_STORES, published);
 });
 
 describe('the team linked on this device', () => {
@@ -59,7 +60,17 @@ describe('the team linked on this device', () => {
 });
 
 describe('getting the Draft League companion, on the Account page', () => {
+  it('is published on the Chrome Web Store', () => {
+    assert.match(published.chrome, /^https:\/\/chromewebstore\.google\.com\/detail\/draft-league-companion\//);
+  });
+
+  it('asks Edge to allow extensions from other stores first', () => {
+    as(`${CHROME} Edg/131.0.0.0`);
+    assert.match(text(fplAccountCard()), /Edge asks first to allow extensions from other stores: say yes\./);
+  });
+
   it('says it’s on its way until it’s published', () => {
+    Object.assign(COMPANION_STORES, { chrome: '', firefox: '' });
     as(CHROME);
     assert.equal(companionStore(), null);
     assert.match(text(fplAccountCard()), /Manage your FPL Draft team.*on its way to the Chrome Web Store/s);
@@ -73,7 +84,11 @@ describe('getting the Draft League companion, on the Account page', () => {
     as(CHROME);
     assert.deepEqual(companionStore(), { url: 'https://chromewebstore.google.com/detail/x', name: 'the Chrome Web Store' });
     const html = fplAccountCard();
-    assert.match(html, /href="https:\/\/chromewebstore\.google\.com\/detail\/x"[^>]*>Get it from the Chrome Web Store</);
+    assert.match(html, /href="https:\/\/chromewebstore\.google\.com\/detail\/x"[^>]*>Open the Chrome Web Store</);
+    assert.match(
+      text(html),
+      /Set it up in three steps, once .*Add the extension\. Open it on the Chrome Web Store, click Add to Chrome, then Add extension \..*Sign in to FPL Draft in this browser.*Reload this page, and press Link my team \./s,
+    );
     assert.match(html, /href="privacy\.html"/);
     as(FIREFOX);
     assert.equal(companionStore()?.url, 'https://addons.mozilla.org/firefox/addon/x/');

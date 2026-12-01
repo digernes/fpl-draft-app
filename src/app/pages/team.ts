@@ -15,6 +15,7 @@ import { renderView, type PageView } from '../render.ts';
 import { href, TEAM_TABS, type Route } from '../router.ts';
 import { D, state } from '../state.ts';
 import { fplManageCard } from '../fpl-panel.ts';
+import { nextWeeksCard } from '../next-weeks.ts';
 import { standingsTable } from '../league-tables.ts';
 import { fixturesCard, formCard, lineupCard, nextMatchCard, rivalsCard } from './team-overview.ts';
 import { originalCard, positionCard, squadCard } from './team-squad.ts';
@@ -62,7 +63,12 @@ export function pageTeam(route: Route): PageView {
     squad: () => `<div class="cols">
       <div class="col">${squadCard(id)}</div>
       <div class="col">${fplManageCard(id, 'lineup')}${positionCard(id)}${originalCard(id)}</div>
-    </div>`,
+    </div>${nextWeeksCard(
+      Object.keys(D.players)
+        .map(Number)
+        .filter((pid) => D.players[pid].owner === id),
+      { title: 'The next gameweeks' },
+    )}`,
     fixtures: () => `<div class="cols"><div class="col">${fixturesCard(id)}</div><div class="col">${rivalsCard(id)}</div></div>`,
     transfers: () => `<div class="cols">
       <div class="col">${fplManageCard(id, 'waivers')}${movesCard(id)}</div>

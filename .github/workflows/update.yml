@@ -58,6 +58,8 @@ jobs:
           # And each gameweek's stats file, for the moments of the matches already over.
           mkdir -p public/stats
           for gw in $(seq 1 38); do curl -fsSL "$site/stats/$gw.json?v=$(date +%s)" -o "public/stats/$gw.json" 2>/dev/null || rm -f "public/stats/$gw.json"; done
+          # And everyone's earlier seasons, so only players new to the game are asked about again.
+          curl -fsSL "$site/stats/history.json?v=$(date +%s)" -o public/stats/history.json 2>/dev/null || rm -f public/stats/history.json
           before=$(sha256sum public/data.json 2>/dev/null || true)
           npm run data
           after=$(sha256sum public/data.json)

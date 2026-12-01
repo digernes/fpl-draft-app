@@ -142,3 +142,50 @@
 .fpl-list-save {
   padding: 12px 16px 16px;
 }
+
+/* Setting the companion up, step by step: each step's number in a circle, ticked once done. */
+.fpl-guide {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.fpl-guide li {
+  position: relative;
+  padding-left: 36px;
+  counter-increment: step;
+  line-height: 1.45;
+}
+
+.fpl-guide li::before {
+  content: counter(step);
+  position: absolute;
+  top: -1px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--brand-solid);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.fpl-guide li.done {
+  color: var(--text-2);
+}
+
+.fpl-guide li.done::before {
+  content: '✓';
+  background: var(--hover);
+  color: var(--green-text);
+}
+
+.fpl-guide .fpl-buttons {
+  margin-top: 10px;
+}

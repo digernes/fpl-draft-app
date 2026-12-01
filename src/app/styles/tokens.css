@@ -53,6 +53,13 @@
   --pts-high: #33c771;
   --pts-top: #14a0ff;
   --pts-text: #fff;
+  /* Fixture difficulty (difficulty.ts), easy to very hard: greens, a grey, orange, red. */
+  --fdr-1: #00985f;
+  --fdr-2: #4fc47f;
+  --fdr-3: #e4e4e4;
+  --fdr-3-text: #222;
+  --fdr-4: #f08022;
+  --fdr-5: #dd3636;
   --qual-top: #2ad572;
   --qual-europe: #0046a7;
   --qual-bottom: #ff4646;
@@ -155,6 +162,12 @@
   --status-live-fill: #2ad572;
   --status-live-text: #000;
   --axis-dots: #282828;
+  --fdr-1: #1f9e63;
+  --fdr-2: #47b878;
+  --fdr-3: #4a4a4a;
+  --fdr-3-text: #f2f2f2;
+  --fdr-4: #e0782a;
+  --fdr-5: #d23b3b;
   --live-dot: #61df6e;
   --diff-good: #33c771;
   --diff-bad: #ff3030;

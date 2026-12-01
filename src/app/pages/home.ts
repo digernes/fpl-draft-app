@@ -1,12 +1,14 @@
 // The home page, as fotmob.com's front page: the round in the middle (the draft league's
-// head-to-heads, then the Premier League's matches), the leagues (with the team followed)
-// and the prize on the left, and on the right the next deadline, the table, the recent
+// head-to-heads, then the Premier League's matches), the leagues (with the team followed, and
+// managing your FPL Draft team once it's linked) and the prize on the left, and on the right
+// the next deadline (with the way to your moves before it), the table, the recent
 // transfers and the monthly awards. Without the left column (narrower, and on phones under
 // the round) the prize comes after the table, and the leagues are left to the bars.
 
 import { avatar, card, gwNav } from '../components.ts';
 import { countdown, esc, fmtShortDay, fmtTime, ordinal } from '../format.ts';
-import { leagueSvg, premierLeagueSvg, shirtSvg } from '../icons.ts';
+import { canMove } from '../fpl-account.ts';
+import { leagueSvg, manageSvg, premierLeagueSvg, shirtSvg } from '../icons.ts';
 import { first, isArchive, isLive, isSettling, mgr } from '../lookups.ts';
 import { oddsToggle } from '../match-odds.ts';
 import { featuredGw, matchList, roundSubtitle, showsOdds } from '../matches.ts';
@@ -74,7 +76,13 @@ function deadlineCard() {
   ).filter((d): d is [string, string] => Boolean(d[1]));
   const next = all.find(([, iso]) => countdown(iso)) ?? all.at(-1)!;
   const tip = all.map(([what, iso]) => `${what}: ${at(iso)}`).join('\n');
+  // With your FPL Draft team linked, the way to make your moves before it: the claims before the waivers, else the lineup.
+  const waivers = next[1] === meta.nextWaivers;
+  const footer = canMove()
+    ? { href: href.manage(waivers ? 'waivers' : 'lineup'), label: waivers ? 'Your waiver claims' : 'Pick your lineup' }
+    : null;
   return card({
+    footer,
     body: `<div class="deadline">
       <div class="deadline-main"><span>Next deadline</span><strong class="countdown">${countdown(next[1]) ?? 'Passed'}</strong></div>
       <div class="deadline-sub" data-tip="${esc(tip)}">${next[0]} · ${at(next[1])}</div>
@@ -92,9 +100,11 @@ function leaguesCard() {
     id === null
       ? `${row(shirtSvg, 'All teams', href.teams())}<p class="side-hint">Follow your team from its page to keep it here.</p>`
       : `<a class="side-link" href="${href.team(id)}">${avatar(id, 24)}<span class="side-link-text"><span>${esc(mgr(id)!.team)}</span><span class="muted">${first(id)}${standing ? ` · ${ordinal(standing.rank)}` : ''}</span></span>${standing ? `<span class="side-link-value">${standing.pts}</span>` : ''}</a>`;
+  // With your FPL Draft team linked, the way to manage it.
+  const manage = canMove() ? row(manageSvg, 'Manage your team', href.manage()) : '';
   return card({
     title: 'Leagues',
     body: `<div class="side-links">${row(leagueSvg, esc(D.meta.name), href.league())}${row(premierLeagueSvg, 'Premier League', href.pl())}</div>
-      <div class="card-header side-head"><div class="card-title">Your team</div></div><div class="side-links">${team}</div>`,
+      <div class="card-header side-head"><div class="card-title">Your team</div></div><div class="side-links">${team}${manage}</div>`,
   });
 }

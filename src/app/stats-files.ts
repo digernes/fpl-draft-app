@@ -4,7 +4,15 @@
 // player's points came from, his BPS, and his underlying numbers in a gameweek, worked out
 // from them while it's on.
 
-import { PL_STATS, type PlMoment, type PlSeasonStats, type PlStat, type PlStats, type Underlying } from '../shared/data.ts';
+import {
+  PL_STATS,
+  type PlMoment,
+  type PlPastSeasons,
+  type PlSeasonStats,
+  type PlStat,
+  type PlStats,
+  type Underlying,
+} from '../shared/data.ts';
 import type { ToCome } from '../shared/live-projection.ts';
 import type { SlimLive } from '../shared/live.ts';
 import { packAsScored, packUnderlying, scoredIn, underlyingOf } from '../shared/underlying.ts';
@@ -188,6 +196,9 @@ const fileFor = (gw: number) => load<PlStats>(String(gw));
 
 /** stats/season.json: everyone's season so far, for the Premier League's Player stats tab. */
 export const seasonFile = () => load<PlSeasonStats>('season');
+
+/** stats/history.json: everyone's earlier seasons in the Premier League, for a player's page. */
+export const historyFile = () => load<PlPastSeasons>('history');
 
 function load<T>(name: string): T | 'loading' | 'missing' {
   const file = statsFile(name);

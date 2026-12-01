@@ -192,6 +192,8 @@ const page: Record<string, unknown> = { hidden: false };
 drawIntoNothing(page);
 Object.assign(globalThis, {
   fetch: async (url: string) => {
+    // The stats files a page draws from (a player's earlier seasons) aren't the polling's.
+    if (url.startsWith('stats/')) return { ok: false, status: 404 };
     requests.push(url);
     const path = url.replace(LIVE_URL, 'relay:').replace(/\?.*$/, '');
     const answer = answers[path];

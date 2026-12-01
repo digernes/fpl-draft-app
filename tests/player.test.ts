@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import { fmtDate } from '../src/app/format.ts';
 import { slotOf } from '../src/app/lookups.ts';
-import { flag, pagePlayer, yearsOld } from '../src/app/pages/player.ts';
+import { flag, pagePlayer, yearsOld, timeline as shown, pastSeasonsCard } from '../src/app/pages/player.ts';
 import { href } from '../src/app/router.ts';
 import { setData, setLive, setSeasons, state } from '../src/app/state.ts';
 import type { Data, PlMatch } from '../src/shared/data.ts';
@@ -306,6 +306,17 @@ describe('a player’s timeline', () => {
     assert.match(tiles(cardTitled(page(19).body, 'In the draft'))[1], /^Waiver claims: 3 · 1 waiver run$/);
   });
 
+  it('shows a free agent’s every match with All matches, under the spell’s line', () => {
+    assert.match(cardTitled(page(19).body, 'Timeline'), /data-action="timeline-all"[^>]*aria-pressed="false"[^>]*>All matches</);
+    shown.all = true; // as its chip's action does
+    const rows = timeline(19);
+    const at = rows.findIndex((r) => r.startsWith('GW 3 Free agent'));
+    assert.ok(at >= 0, rows.join('\n'));
+    assert.ok(rows.findIndex((r) => / A free agent for /.test(r)) > at, rows.join('\n')); // the spell's line under its weeks
+    shown.all = false;
+    assert.ok(!timeline(19).some((r) => r.startsWith('GW 3 Free agent')));
+  });
+
   it('starts the story of one added after the draft when FPL added him', () => {
     const d = data();
     d.players[19].added = 2;
@@ -346,9 +357,9 @@ describe('beside a player’s timeline', () => {
     d.players[13].ep = 4.4;
     setData(d);
     const html = cardTitled(page(13).body, 'Next matches');
-    assert.match(html, /<div class="card-sub">With expected points<\/div>/);
-    assert.match(listRows(html)[0], /^Gameweek 4 Man City \(H\) · .+ 4\.4$/); // the deadline's day, as the reader's locale has it
-    assert.match(cardTitled(page(16).body, 'Next matches'), /Expected points for the next gameweek/);
+    assert.match(html, /<div class="card-sub">With expected points, and how hard each match is<\/div>/);
+    assert.match(listRows(html)[0], /^Gameweek 4 MCI H .+ 4\.4$/); // the deadline's day, as the reader's locale has it
+    assert.match(html, /class="fdr d0" data-tip="Man City \(H\)"/); // no colour without the model's ratings
     d.meta.nextGw = 5;
     setData(d);
     assert.equal(cardTitled(page(13).body, 'Next matches'), '');
@@ -359,7 +370,8 @@ describe('beside a player’s timeline', () => {
   });
 
   it('says when a club has no match in a gameweek', () => {
-    assert.match(listRows(cardTitled(page(14).body, 'Next matches'))[0], /^Gameweek 4 No match · /);
+    assert.match(listRows(cardTitled(page(14).body, 'Next matches'))[0], /^Gameweek 4 – /);
+    assert.match(cardTitled(page(14).body, 'Next matches'), /class="fdr blank" data-tip="No match"/);
   });
 
   it('suggests the players in his position nearest him on points, and who has them', () => {
@@ -372,5 +384,47 @@ describe('beside a player’s timeline', () => {
     d.players[17].owner = null;
     setData(d);
     assert.match(listRows(cardTitled(page(16).body, 'Similar players'))[0], /free agent FA$/);
+  });
+});
+
+describe('a player’s earlier seasons', () => {
+  const file = (rows: [string, ...number[]][]) => ({ season: '2026/27', players: { [String(player(12).code)]: rows } });
+  const player = (pid: number) => data().players[pid];
+  // PAST_STATS' order: points, minutes, starts, goals, assists, xG, xA, clean sheets, goals conceded, defensive contributions, saves, bonus, BPS, yellows, reds, price.
+  const row = (season: string, starts: number, xg: number, defcons: number): [string, ...number[]] => [
+    season,
+    150,
+    2700,
+    starts,
+    8,
+    5,
+    xg,
+    xg && 4.5,
+    9,
+    30,
+    defcons,
+    0,
+    12,
+    500,
+    3,
+    0,
+    7.5,
+  ];
+
+  it('lists them the latest first, with a dash where FPL didn’t count a figure yet', () => {
+    const html = pastSeasonsCard(player(12), file([row('2025/26', 30, 7.66, 120), row('2023/24', 31, 6.1, 0), row('2020/21', 0, 0, 0)]));
+    const rows = html
+      .split('<tr>')
+      .slice(2)
+      .map((r) => text(`<tr>${r}`));
+    assert.match(text(html), /Previous seasons .*Season Pts Mins St G A xG xA CS DC B YC £/);
+    assert.equal(rows[0], '2025/26 150 2,700 30 8 5 7.7 4.5 9 120 12 3 7.5');
+    assert.equal(rows[1], '2023/24 150 2,700 31 8 5 6.1 4.5 9 – 12 3 7.5'); // defensive contributions from 2024/25
+    assert.equal(rows[2], '2020/21 150 2,700 – 8 5 – – 9 – 12 3 7.5'); // starts, xG and xA from 2022/23
+  });
+
+  it('is left out for one new to the Premier League, or while the file loads', () => {
+    assert.equal(pastSeasonsCard(player(12), file([])), '');
+    assert.equal(pastSeasonsCard(player(12), 'loading'), '');
   });
 });

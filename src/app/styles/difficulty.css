@@ -1,0 +1,132 @@
+/* Fixture difficulty (difficulty.ts): an opponent as a chip in its difficulty's colour, and the
+   next gameweeks' grids (next-weeks.ts) of opponents and projected points. */
+
+.fdr {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 52px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--hover);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.fdr + .fdr {
+  margin-left: 3px;
+}
+
+.fdr-venue {
+  opacity: 0.75;
+  font-weight: 400;
+}
+
+.fdr.d1 {
+  background: var(--fdr-1);
+  color: #fff;
+}
+
+.fdr.d2 {
+  background: var(--fdr-2);
+  color: #fff;
+}
+
+.fdr.d3 {
+  background: var(--fdr-3);
+  color: var(--fdr-3-text);
+}
+
+.fdr.d4 {
+  background: var(--fdr-4);
+  color: #fff;
+}
+
+.fdr.d5 {
+  background: var(--fdr-5);
+  color: #fff;
+}
+
+.fdr.blank {
+  background: none;
+  color: var(--text-3);
+}
+
+/* A grid of rows (players or clubs) by the next gameweeks: each cell the opponent, and under it
+   the projected points; sideways on a phone, the first column staying put. */
+.nw-scroll {
+  overflow-x: auto;
+}
+
+.nw {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.nw th {
+  padding: 8px 4px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.nw th:first-child,
+.nw td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding-left: 16px;
+  background: var(--card);
+  text-align: left;
+}
+
+.nw td {
+  padding: 6px 4px;
+  border-top: 1px solid var(--row-divider);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.nw td:last-child,
+.nw th:last-child {
+  padding-right: 16px;
+}
+
+.nw-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 140px;
+  white-space: nowrap;
+}
+
+.nw-pos {
+  color: var(--text-2);
+  font-size: 11px;
+}
+
+.nw-cell {
+  display: inline-grid;
+  justify-items: center;
+  gap: 3px;
+}
+
+.nw-xp {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.nw-total {
+  font-weight: 600;
+}
+
+.next-fixtures {
+  margin-right: 4px;
+}

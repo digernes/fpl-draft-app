@@ -12,6 +12,7 @@ import type { PageView } from '../render.ts';
 import { href, PL_TABS, type Route } from '../router.ts';
 import { D } from '../state.ts';
 import { premierLeagueTable } from '../premier-league-table.ts';
+import { difficultyGridCard } from '../next-weeks.ts';
 
 const LABELS: Record<(typeof PL_TABS)[number], string> = {
   overview: 'Overview',
@@ -46,7 +47,7 @@ export function pagePremierLeague(route: Route): PageView {
       `<div class="cols"><div class="col">${table(false)}</div><div class="col">${round((g) => href.pl('overview', g))}</div></div>`,
     fixtures: () =>
       `<div class="cols"><div class="col">${round((g) => href.pl('fixtures', g))}</div><div class="col">${table(false)}</div></div>`,
-    table: () => table(true),
+    table: () => `${table(true)}${difficultyGridCard()}`,
     players: () => seasonStatsCard(route.id),
     'team-stats': teamStatsTab,
   };

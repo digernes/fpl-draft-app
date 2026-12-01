@@ -10,7 +10,7 @@ import * as api from '../shared/fpl-api.ts';
 import { mapPool, range } from './util.ts';
 
 const DRAFT_API = 'https://draft.premierleague.com/api';
-const FPL_API = 'https://fantasy.premierleague.com/api';
+export const FPL_API = 'https://fantasy.premierleague.com/api';
 
 export interface Fetched {
   details: api.LeagueDetails;

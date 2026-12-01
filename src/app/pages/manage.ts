@@ -1,5 +1,5 @@
 // The Manage page: your own team on FPL Draft, managed from here, for the team linked on this device
-// (fpl-account.ts has the calls). Tabs: your lineup; the free agents, to claim or sign and to put on
+// (fpl-account.ts has the calls). Tabs: your lineup; your squad's next five gameweeks; the free agents, to claim or sign and to put on
 // your watchlist; your waiver claims in order; your trades, offered to you and by you; and your
 // watchlist. Through the Draft League companion the claims, trades and watchlist are read from FPL
 // Draft itself; with the relay (only its stand-ins, for now) the claims and trades are the relay's.
@@ -10,6 +10,7 @@ import { avatar, card, chip, crest, empty, listRow, photo, seg } from '../compon
 import { esc } from '../format.ts';
 import { canMove, fpl, loadTeam, myEntry, onWaivers, viaExtension, watchShown } from '../fpl-account.ts';
 import { fplLineupCard } from '../fpl-panel.ts';
+import { nextWeeksCard } from '../next-weeks.ts';
 import { mgr, player } from '../lookups.ts';
 import type { PageView } from '../render.ts';
 import { renderView } from '../render.ts';
@@ -19,6 +20,7 @@ import { D } from '../state.ts';
 
 const LABELS: Record<(typeof MANAGE_TABS)[number], string> = {
   lineup: 'Lineup',
+  next: 'Next weeks',
   players: 'Free agents',
   waivers: 'Waivers',
   trades: 'Trades',
@@ -26,6 +28,10 @@ const LABELS: Record<(typeof MANAGE_TABS)[number], string> = {
 };
 
 const FREE_AGENTS_SHOWN = 40;
+const squadOf = (id: number) =>
+  Object.keys(D.players)
+    .map(Number)
+    .filter((pid) => player(pid).owner === id);
 const LOCKED = 'Dropped this round: FPL Draft locks him until the next waivers';
 const POSITIONS: Position[] = ['GKP', 'DEF', 'MID', 'FWD'];
 
@@ -150,6 +156,7 @@ export function pageManage(route: Route): PageView {
   if (viaExtension() && !fpl.pending && !fpl.readingTeam && !fpl.teamProblem) queueMicrotask(() => void loadTeam());
   const tabs: Record<(typeof MANAGE_TABS)[number], () => string> = {
     lineup: () => `<div class="cols"><div class="col">${fplLineupCard(id)}</div><div class="col">${readCard()}</div></div>`,
+    next: () => nextWeeksCard(squadOf(id), { title: 'Your squad’s next gameweeks' }) || card({ body: empty('No gameweeks to come') }),
     players: () => `<div class="cols"><div class="col">${freeAgentsCard()}</div><div class="col">${claimsCard()}${readCard()}</div></div>`,
     waivers: () => `<div class="cols"><div class="col">${claimsCard()}</div><div class="col">${readCard()}</div></div>`,
     trades: () => `<div class="cols"><div class="col">${tradesCard(id)}</div><div class="col">${readCard()}</div></div>`,
